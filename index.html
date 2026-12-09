@@ -134,6 +134,12 @@
                     </svg>
                     <span id="themeLabel" class="hidden sm:inline">Dark</span>
                 </button>
+                <button id="btnCopyQR" title="Salin gambar QR ke clipboard" class="h-9 px-3.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition active:scale-[0.98]">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                    </svg>
+                    <span class="hidden sm:inline">Copy QR</span>
+                </button>
                 <button id="btnDownload" class="h-9 px-4 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-900 hover:text-white hover:border-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 dark:hover:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-medium text-xs flex items-center gap-1.5 transition active:scale-[0.98]">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -188,7 +194,10 @@
                                 <p id="sourceMetaInfo" class="text-xs font-mono text-zinc-500 dark:text-zinc-400 mt-1">—</p>
                             </div>
                         </div>
-                        <span class="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 shrink-0">Ganti</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200">Ganti</span>
+                            <button id="btnRemoveSource" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-zinc-900 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95">Hapus</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1063,6 +1072,34 @@
             if (e.target.files.length > 0) handleImageUpload(e.target.files[0]);
         });
 
+        document.getElementById('btnRemoveSource').addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.hasSource = false;
+            state.sourceText = '';
+            fileInput.value = '';
+            sourceCanvas.width = 0;
+            outputCanvas.width = 0;
+            holdOverlayCanvas.width = 0;
+
+            dropPreview.classList.add('hidden');
+            revealSmooth(dropPlaceholder);
+            canvasFrame.classList.add('hidden');
+            emptyStageTitle.textContent = 'Belum ada QR';
+            emptyStageDesc.textContent = 'Upload gambar QR atau klik Sample QR di kiri.';
+            revealSmooth(emptyStage);
+
+            btnHoldCompare.disabled = true;
+            gridDimDisplay.textContent = '--×--';
+            scanBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700';
+            scanBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> MENUNGGU';
+            scanStatusText.textContent = 'Menunggu gambar QR';
+            similarityInfo.textContent = 'Kotak berubah: —';
+            disruptionBar.style.width = '0%';
+            meterDetail.textContent = 'Upload gambar QR untuk mulai mengacak.';
+            sourceDecodeTag.textContent = 'QR Asli: —';
+            showToast('Gambar QR dihapus');
+        });
+
         const btnHoldCompare = document.getElementById('btnHoldCompare');
         const showOriginalOverlay = () => holdOverlayCanvas.classList.remove('opacity-0');
         const hideOriginalOverlay = () => holdOverlayCanvas.classList.add('opacity-0');
@@ -1080,6 +1117,29 @@
                 processBarcode();
                 setTimeout(() => canvasFrame.classList.remove('scale-[0.98]', 'opacity-80'), 110);
             });
+        });
+
+        document.getElementById('btnCopyQR').addEventListener('click', () => {
+            if (!state.hasSource) {
+                showToast('Upload atau pilih gambar QR terlebih dahulu.');
+                return;
+            }
+            if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+                showToast('Browser tidak mendukung copy gambar langsung.');
+                return;
+            }
+            outputCanvas.toBlob(async (blob) => {
+                if (!blob) {
+                    showToast('Gagal menyiapkan gambar QR.');
+                    return;
+                }
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    showToast('QR berhasil disalin ke clipboard');
+                } catch (err) {
+                    showToast('Izin clipboard ditolak browser (gunakan Download PNG).');
+                }
+            }, 'image/png');
         });
 
         document.getElementById('btnDownload').addEventListener('click', () => {
