@@ -172,6 +172,28 @@
         </div>
     </div>
 
+    <!-- Download Progress Pop-up -->
+    <div id="downloadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/25 dark:bg-black/50 backdrop-blur-[2px] px-4 opacity-0 transition-opacity duration-200">
+        <div id="downloadCard" class="w-full max-w-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl p-4 space-y-3 transform scale-95 transition-all duration-200">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div id="downloadSpinner" class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-200 shrink-0">
+                        <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                        </svg>
+                    </div>
+                    <span id="downloadTitle" class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">Menyiapkan file...</span>
+                </div>
+                <span id="downloadPercent" class="text-sm font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums shrink-0">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                <div id="downloadBar" class="h-full rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+            <p id="downloadStep" class="text-[11px] text-zinc-500 dark:text-zinc-400">Memulai proses ekspor...</p>
+        </div>
+    </div>
+
     <!-- Main Workspace -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -1599,15 +1621,54 @@
             }, 'image/png');
         });
 
+        const downloadModal = document.getElementById('downloadModal');
+        const downloadCard = document.getElementById('downloadCard');
+        const downloadTitle = document.getElementById('downloadTitle');
+        const downloadPercent = document.getElementById('downloadPercent');
+        const downloadBar = document.getElementById('downloadBar');
+        const downloadStep = document.getElementById('downloadStep');
+        const downloadSpinner = document.getElementById('downloadSpinner');
+
+        function setDownloadProgress(pct, stepText, titleText) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            downloadPercent.textContent = `${clamped}%`;
+            downloadBar.style.width = `${clamped}%`;
+            if (stepText) downloadStep.textContent = stepText;
+            if (titleText) downloadTitle.textContent = titleText;
+        }
+
+        async function openDownloadModal(titleText) {
+            downloadSpinner.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>`;
+            setDownloadProgress(0, 'Memulai proses ekspor...', titleText);
+            downloadModal.classList.remove('hidden');
+            downloadModal.classList.add('flex');
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            downloadModal.classList.remove('opacity-0');
+            downloadCard.classList.remove('scale-95');
+        }
+
+        async function closeDownloadModal(delayMs = 550) {
+            if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
+            downloadModal.classList.add('opacity-0');
+            downloadCard.classList.add('scale-95');
+            await new Promise(r => setTimeout(r, 200));
+            downloadModal.classList.add('hidden');
+            downloadModal.classList.remove('flex');
+        }
+
         document.getElementById('btnDownload').addEventListener('click', async () => {
             if (!state.hasSource) {
                 showToast('Upload atau pilih gambar QR terlebih dahulu.');
                 return;
             }
 
+            btnDownload.disabled = true;
+
             if (state.sourceMode === 'doc' && state.pdfBytes && typeof PDFLib !== 'undefined') {
+                await openDownloadModal('Mengunduh PDF');
                 try {
-                    showToast('Menyusun file PDF...');
+                    setDownloadProgress(5, 'Membaca struktur PDF...');
+                    await new Promise(r => setTimeout(r, 30));
                     const loadedPdf = await PDFLib.PDFDocument.load(state.pdfBytes, { ignoreEncryption: true });
                     const cleanPdf = await PDFLib.PDFDocument.create();
 
@@ -1666,7 +1727,12 @@
                         return true;
                     }
 
-                    for (let pNum = 1; pNum <= state.pdfTotalPages; pNum++) {
+                    const total = Math.max(1, state.pdfTotalPages);
+                    for (let pNum = 1; pNum <= total; pNum++) {
+                        const startPct = 10 + ((pNum - 1) / total) * 75;
+                        setDownloadProgress(startPct, `Memproses halaman ${pNum} dari ${total}...`);
+                        await new Promise(r => setTimeout(r, 16));
+
                         if (loadedPdf.isEncrypted) {
                             await appendRenderedPage(pNum, 2.5, false);
                         } else {
@@ -1680,9 +1746,18 @@
                                 }
                             }
                         }
+
+                        const donePct = 10 + (pNum / total) * 75;
+                        setDownloadProgress(donePct, `Halaman ${pNum} dari ${total} selesai`);
                     }
 
+                    setDownloadProgress(90, 'Menyusun file PDF final...');
+                    await new Promise(r => setTimeout(r, 20));
                     const outBytes = await cleanPdf.save();
+
+                    setDownloadProgress(100, 'Selesai! Mengunduh file...', 'Unduhan Siap');
+                    downloadSpinner.innerHTML = `<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+
                     const blob = new Blob([outBytes], { type: 'application/pdf' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
@@ -1691,20 +1766,41 @@
                     link.href = url;
                     link.click();
                     setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    await closeDownloadModal(650);
                     showToast('PDF berhasil diekspor');
                 } catch (err) {
                     console.error(err);
+                    await closeDownloadModal(0);
                     showToast('Gagal mengekspor PDF.');
+                } finally {
+                    btnDownload.disabled = false;
                 }
                 return;
             }
 
-            const link = document.createElement('a');
-            const prefix = state.sourceMode === 'doc' ? 'dokumen-qr-mutated' : `qr-mutated-${state.mode}-${state.seed}`;
-            link.download = `${prefix}.png`;
-            link.href = outputCanvas.toDataURL('image/png');
-            link.click();
-            showToast('PNG berhasil diekspor');
+            try {
+                const isDocPhoto = state.sourceMode === 'doc';
+                await openDownloadModal(isDocPhoto ? 'Mengunduh Foto Dokumen' : 'Mengunduh PNG');
+                setDownloadProgress(35, 'Merender gambar resolusi penuh...');
+                await new Promise(r => setTimeout(r, 90));
+
+                const dataUrl = outputCanvas.toDataURL('image/png');
+                setDownloadProgress(80, 'Menyiapkan file PNG...');
+                await new Promise(r => setTimeout(r, 90));
+
+                const link = document.createElement('a');
+                const prefix = isDocPhoto ? 'dokumen-qr-mutated' : `qr-mutated-${state.mode}-${state.seed}`;
+                link.download = `${prefix}.png`;
+                link.href = dataUrl;
+
+                setDownloadProgress(100, 'Selesai! Mengunduh file...', 'Unduhan Siap');
+                downloadSpinner.innerHTML = `<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                link.click();
+                await closeDownloadModal(550);
+                showToast('PNG berhasil diekspor');
+            } finally {
+                btnDownload.disabled = false;
+            }
         });
 
         document.addEventListener('paste', (e) => {
