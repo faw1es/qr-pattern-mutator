@@ -96,6 +96,38 @@
             }
         }
 
+        /* Orca-inspired Idle Screen */
+        .idle-dot-bg {
+            background-color: #09090b;
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        @keyframes idleGlowPulse {
+            0%, 100% {
+                opacity: 0.45;
+                transform: scale(0.96);
+            }
+            50% {
+                opacity: 0.78;
+                transform: scale(1.04);
+            }
+        }
+
+        .idle-glow {
+            animation: idleGlowPulse 6s ease-in-out infinite;
+            will-change: transform, opacity;
+        }
+
+        @keyframes idleHintPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 0.85; }
+        }
+
+        .idle-hint {
+            animation: idleHintPulse 3.4s ease-in-out infinite;
+        }
+
         .anim-enter {
             animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
@@ -478,10 +510,35 @@
 
     <!-- Footer -->
     <footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 mt-auto">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-center text-xs text-zinc-500 dark:text-zinc-400">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span class="font-medium text-zinc-700 dark:text-zinc-300">QR Pattern Mutator</span>
+            <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 text-center sm:text-right">DESIGNED AND BUILT BY ORANG GANTENG</span>
         </div>
     </footer>
+
+    <!-- Orca-style 15s Idle Screen Overlay -->
+    <div id="idleOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center idle-dot-bg text-zinc-100 select-none opacity-0 transition-opacity duration-500 overflow-hidden">
+        <div class="pointer-events-none absolute w-[420px] h-[420px] rounded-full bg-zinc-400/10 blur-[110px] idle-glow"></div>
+
+        <div class="relative z-10 flex flex-col items-center gap-6 px-6 text-center">
+            <div class="inline-flex items-center px-3 py-1 rounded-full border border-zinc-800 bg-zinc-900/80 backdrop-blur-md">
+                <span id="idleStatusBadge" class="text-[11px] font-mono tracking-wider text-zinc-300 uppercase">MODE IDLE</span>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-zinc-800/80 bg-zinc-950/75 backdrop-blur-sm shadow-2xl shadow-black/60">
+                <canvas id="idleMatrixCanvas" width="252" height="252" class="block w-[210px] h-[210px] sm:w-[236px] sm:h-[236px]"></canvas>
+            </div>
+
+            <div class="space-y-1">
+                <div id="idleClock" class="text-2xl sm:text-3xl font-mono font-medium tracking-tight text-zinc-100 tabular-nums">00:00:00</div>
+                <p class="text-[11px] font-mono uppercase tracking-[0.22em] text-zinc-500">QR Pattern Mutator</p>
+            </div>
+        </div>
+
+        <p class="idle-hint absolute bottom-7 inset-x-0 text-center px-4 text-[11px] font-mono tracking-wide text-zinc-500">
+            Gerakkan kursor atau tekan tombol apa saja untuk kembali
+        </p>
+    </div>
 
     <script>
         if (typeof pdfjsLib !== 'undefined') {
@@ -2316,6 +2373,187 @@
                     handleImageUpload(restoredFile);
                 }
             } catch (_) {}
+        })();
+
+        // Orca-inspired 15-second Idle Screen
+        (function initIdleScreen() {
+            const IDLE_TIMEOUT_MS = 15000;
+            const overlay = document.getElementById('idleOverlay');
+            const canvas = document.getElementById('idleMatrixCanvas');
+            const ctx = canvas.getContext('2d');
+            const clockEl = document.getElementById('idleClock');
+            const badgeEl = document.getElementById('idleStatusBadge');
+
+            let idleTimer = null;
+            let rafId = null;
+            let clockTimer = null;
+            let isIdle = false;
+
+            const GRID = 21;
+            const CELL = canvas.width / GRID;
+            const GAP = 2;
+
+            function isFinderCell(r, c) {
+                const inTL = r < 7 && c < 7;
+                const inTR = r < 7 && c >= GRID - 7;
+                const inBL = r >= GRID - 7 && c < 7;
+                return inTL || inTR || inBL;
+            }
+
+            function isSeparatorCell(r, c) {
+                const sepTL = (r === 7 && c <= 7) || (c === 7 && r <= 7);
+                const sepTR = (r === 7 && c >= GRID - 8) || (c === GRID - 8 && r <= 7);
+                const sepBL = (r === GRID - 8 && c <= 7) || (c === 7 && r >= GRID - 8);
+                return sepTL || sepTR || sepBL;
+            }
+
+            function isFinderDark(r, c) {
+                let lr = r, lc = c;
+                if (r < 7 && c >= GRID - 7) lc = c - (GRID - 7);
+                else if (r >= GRID - 7 && c < 7) lr = r - (GRID - 7);
+                return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+            }
+
+            // Deterministic per-cell phase & emerald accent flag
+            const cellMeta = [];
+            for (let r = 0; r < GRID; r++) {
+                cellMeta[r] = [];
+                for (let c = 0; c < GRID; c++) {
+                    const hash = Math.sin((r * 31 + c * 17) * 12.9898) * 43758.5453;
+                    const frac = hash - Math.floor(hash);
+                    cellMeta[r][c] = {
+                        phase: frac * Math.PI * 2,
+                        accent: frac > 0.91
+                    };
+                }
+            }
+
+            function updateClock() {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                clockEl.textContent = `${hh}:${mm}:${ss}`;
+            }
+
+            let lastFrame = 0;
+            function renderMatrix(ts) {
+                if (!isIdle) return;
+                rafId = requestAnimationFrame(renderMatrix);
+                if (document.hidden || ts - lastFrame < 33) return; // ~30fps cap for low CPU
+                lastFrame = ts;
+
+                const t = ts * 0.0014;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                for (let r = 0; r < GRID; r++) {
+                    for (let c = 0; c < GRID; c++) {
+                        if (isSeparatorCell(r, c)) continue;
+
+                        const x = c * CELL + GAP / 2;
+                        const y = r * CELL + GAP / 2;
+                        const size = CELL - GAP;
+
+                        if (isFinderCell(r, c)) {
+                            if (!isFinderDark(r, c)) continue;
+                            const breathe = 0.72 + 0.14 * Math.sin(t * 0.9);
+                            ctx.fillStyle = `rgba(244, 244, 245, ${breathe.toFixed(3)})`;
+                            ctx.beginPath();
+                            ctx.roundRect(x, y, size, size, 2);
+                            ctx.fill();
+                            continue;
+                        }
+
+                        const diagWave = Math.sin(t * 1.35 - (r + c) * 0.34);
+                        const localWave = Math.sin(t * 0.85 + cellMeta[r][c].phase);
+                        const intensity = Math.max(0, (diagWave * 0.58 + localWave * 0.42 + 0.35) / 1.35);
+
+                        if (intensity < 0.16) continue;
+
+                        const a = Math.min(0.68, intensity * 0.58);
+                        ctx.fillStyle = `rgba(212, 212, 216, ${a.toFixed(3)})`;
+
+                        ctx.beginPath();
+                        ctx.roundRect(x, y, size, size, 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            function isBusyExportOrUpload() {
+                const dlModal = document.getElementById('downloadModal');
+                const dropUp = document.getElementById('dropUploading');
+                return (dlModal && !dlModal.classList.contains('hidden')) || (dropUp && !dropUp.classList.contains('hidden'));
+            }
+
+            function enterIdle() {
+                if (isIdle) return;
+                if (isBusyExportOrUpload()) {
+                    resetIdleTimer();
+                    return;
+                }
+                isIdle = true;
+
+                badgeEl.textContent = state.hasSource
+                    ? `MODE IDLE • SEED #${state.seed}`
+                    : 'MODE IDLE';
+
+                updateClock();
+                clockTimer = setInterval(updateClock, 1000);
+
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        overlay.classList.remove('opacity-0');
+                    });
+                });
+                lastFrame = 0;
+                rafId = requestAnimationFrame(renderMatrix);
+            }
+
+            function exitIdle() {
+                if (!isIdle) return;
+                isIdle = false;
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                if (clockTimer) {
+                    clearInterval(clockTimer);
+                    clockTimer = null;
+                }
+                overlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    if (!isIdle) {
+                        overlay.classList.add('hidden');
+                        overlay.classList.remove('flex');
+                    }
+                }, 500);
+                resetIdleTimer();
+            }
+
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                if (isIdle) {
+                    exitIdle();
+                    return;
+                }
+                idleTimer = setTimeout(enterIdle, IDLE_TIMEOUT_MS);
+            }
+
+            const activityEvents = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel', 'scroll', 'paste'];
+            activityEvents.forEach((evt) => {
+                window.addEventListener(evt, () => {
+                    if (isIdle) {
+                        exitIdle();
+                    } else {
+                        resetIdleTimer();
+                    }
+                }, { passive: true });
+            });
+
+            resetIdleTimer();
         })();
     </script>
 </body>
