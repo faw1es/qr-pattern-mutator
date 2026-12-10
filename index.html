@@ -10,6 +10,9 @@
     <!-- Real QR Generator & Real QR Scanner (jsQR) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- PDF.js & pdf-lib for Client-Side Document QR Replacement -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
@@ -73,7 +76,7 @@
             background-image: radial-gradient(#27272a 1px, transparent 1px);
         }
 
-        #outputCanvas, #holdOverlayCanvas {
+        #outputCanvas:not([data-doc="true"]), #holdOverlayCanvas:not([data-doc="true"]) {
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -124,7 +127,28 @@
                 <h1 class="font-semibold text-sm sm:text-base tracking-tight">QR Pattern Mutator</h1>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Notification Bell Popup -->
+                <div id="notifWrap" class="relative">
+                    <button id="btnNotif" type="button" title="Pembaruan fitur terbaru" class="relative w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span id="notifDot" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-zinc-900"></span>
+                    </button>
+
+                    <div id="notifPopover" class="opacity-0 scale-95 pointer-events-none absolute right-0 mt-2.5 w-72 sm:w-80 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl shadow-zinc-950/10 dark:shadow-black/50 p-3.5 origin-top-right transition-all duration-150 ease-out z-40">
+                        <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-100 dark:border-zinc-800">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Update Terbaru</span>
+                                <span id="notifBadge" class="px-1.5 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-[10px] font-mono font-medium text-zinc-600 dark:text-zinc-300">v2.0</span>
+                            </div>
+                            <button id="btnCloseNotif" type="button" class="text-[11px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition">Tutup</button>
+                        </div>
+                        <ul id="notifList" class="space-y-2.5 text-left max-h-64 overflow-y-auto pr-0.5"></ul>
+                    </div>
+                </div>
+
                 <button id="btnThemeToggle" title="Ubah tema tampilan" class="h-9 px-3.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 transition">
                     <svg id="iconSun" class="w-3.5 h-3.5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
@@ -133,18 +157,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
                     </svg>
                     <span id="themeLabel" class="hidden sm:inline">Dark</span>
-                </button>
-                <button id="btnCopyQR" title="Salin gambar QR ke clipboard" class="h-9 px-3.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 font-medium text-xs flex items-center gap-1.5 transition active:scale-[0.98]">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
-                    </svg>
-                    <span class="hidden sm:inline">Copy QR</span>
-                </button>
-                <button id="btnDownload" class="h-9 px-4 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-900 hover:text-white hover:border-zinc-900 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 dark:hover:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-medium text-xs flex items-center gap-1.5 transition active:scale-[0.98]">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Download PNG</span>
                 </button>
             </div>
         </div>
@@ -167,10 +179,16 @@
         <aside class="lg:col-span-5 space-y-4">
 
             <!-- Source Panel -->
-            <section class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 transition-colors duration-300 anim-enter anim-delay-1">
-                <div class="flex items-center justify-between mb-3">
+            <section class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 transition-colors duration-300 anim-enter anim-delay-1 space-y-3">
+                <div class="flex items-center justify-between gap-2">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Sumber Gambar</h2>
                     <button id="btnPresetQR" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Sample QR</button>
+                </div>
+
+                <!-- Source Mode Tabs -->
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200/70 dark:border-zinc-800">
+                    <button id="tabSourceQR" type="button" class="py-1.5 rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs text-xs font-medium transition">QR Saja</button>
+                    <button id="tabSourceDoc" type="button" class="py-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xs font-medium transition">Dokumen (PDF / Foto)</button>
                 </div>
 
                 <div id="dropZone" class="border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-500 dark:hover:border-zinc-500 rounded-xl p-6 min-h-[156px] flex flex-col justify-center text-center cursor-pointer transition bg-zinc-50/70 dark:bg-zinc-950/40 group">
@@ -182,8 +200,8 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200">Pilih atau seret gambar QR Code</p>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">PNG, JPG, WEBP — otomatis deteksi grid</p>
+                            <p id="dropTitle" class="text-sm font-medium text-zinc-800 dark:text-zinc-200">Pilih, seret, atau Ctrl+V gambar QR Code</p>
+                            <p id="dropSubtitle" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">PNG, JPG, WEBP — otomatis deteksi grid</p>
                         </div>
                     </div>
                     <div id="dropPreview" class="hidden flex items-center justify-between gap-4 text-left">
@@ -199,6 +217,22 @@
                             <button id="btnRemoveSource" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-zinc-900 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95">Hapus</button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Document Navigation & Detected QR Selector -->
+                <div id="docControls" class="hidden pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="docQRBadge" class="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">0 QR terdeteksi</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnManualQR" type="button" class="px-2 py-1 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Tandai Manual</button>
+                            <div id="pdfPageNav" class="hidden flex items-center gap-1">
+                                <button id="btnPrevPage" type="button" class="w-6 h-6 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs flex items-center justify-center transition">‹</button>
+                                <span id="pdfPageLabel" class="text-[11px] font-mono text-zinc-600 dark:text-zinc-300 px-1">1 / 1</span>
+                                <button id="btnNextPage" type="button" class="w-6 h-6 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs flex items-center justify-center transition">›</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="docQRChips" class="flex flex-wrap gap-1.5"></div>
                 </div>
             </section>
 
@@ -338,13 +372,27 @@
                         <span id="gridDimDisplay" class="text-[11px] font-mono text-zinc-400 dark:text-zinc-500">--×--</span>
                     </div>
 
-                    <button id="btnHoldCompare" disabled class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-900 active:text-white dark:active:bg-zinc-100 dark:active:text-zinc-900 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition select-none flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                        </svg>
-                        <span>Tahan: Lihat Asli</span>
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnHoldCompare" disabled class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-900 active:text-white dark:active:bg-zinc-100 dark:active:text-zinc-900 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition select-none flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                            <span>Tahan: Lihat Asli</span>
+                        </button>
+                        <button id="btnCopyQR" disabled title="Salin gambar QR ke clipboard" class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition flex items-center gap-1.5 active:scale-[0.98]">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                            </svg>
+                            <span class="hidden sm:inline">Copy QR</span>
+                        </button>
+                        <button id="btnDownload" disabled class="h-7 px-3 rounded-md bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-zinc-900 font-medium text-[11px] flex items-center gap-1.5 transition active:scale-[0.98]">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>Download PNG</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Canvas Stage -->
@@ -361,6 +409,7 @@
                     <div id="canvasFrame" class="hidden relative max-w-full max-h-full flex items-center justify-center rounded-lg overflow-hidden bg-white p-2.5 shadow-sm border border-zinc-200/80 transition-all duration-200 ease-out">
                         <canvas id="outputCanvas" class="w-[280px] sm:w-[320px] max-w-full max-h-[340px] h-auto block"></canvas>
                         <canvas id="holdOverlayCanvas" class="opacity-0 transition-opacity duration-150 absolute inset-2.5 w-[280px] sm:w-[320px] max-w-full max-h-[340px] h-auto pointer-events-none"></canvas>
+                        <div id="manualSelectBox" class="hidden absolute border-2 border-dashed border-blue-600 bg-blue-500/15 pointer-events-none rounded-sm"></div>
                     </div>
                     <canvas id="sourceCanvas" class="hidden"></canvas>
                 </div>
@@ -397,7 +446,12 @@
     </footer>
 
     <script>
+        if (typeof pdfjsLib !== 'undefined') {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
         const state = {
+            sourceMode: 'qr', // 'qr' | 'doc'
             mode: 'mutate',
             intensity: 75,
             gridSize: 14,
@@ -409,7 +463,15 @@
             logoCanvas: null,
             logoSize: 22,
             logoBg: true,
-            logoTransparent: true
+            logoTransparent: true,
+            // Document mode state
+            pdfDoc: null,
+            pdfBytes: null,
+            pdfPage: 1,
+            pdfTotalPages: 1,
+            docFileName: '',
+            docQRs: [],
+            selectedQRIdx: -1 // -1 = all QRs on page
         };
 
         const sourceCanvas = document.getElementById('sourceCanvas');
@@ -436,6 +498,19 @@
         const emptyStageTitle = document.getElementById('emptyStageTitle');
         const emptyStageDesc = document.getElementById('emptyStageDesc');
         const canvasFrame = document.getElementById('canvasFrame');
+        const tabSourceQR = document.getElementById('tabSourceQR');
+        const tabSourceDoc = document.getElementById('tabSourceDoc');
+        const btnPresetQR = document.getElementById('btnPresetQR');
+        const dropTitle = document.getElementById('dropTitle');
+        const dropSubtitle = document.getElementById('dropSubtitle');
+        const docControls = document.getElementById('docControls');
+        const docQRBadge = document.getElementById('docQRBadge');
+        const pdfPageNav = document.getElementById('pdfPageNav');
+        const pdfPageLabel = document.getElementById('pdfPageLabel');
+        const docQRChips = document.getElementById('docQRChips');
+        const btnCopyQR = document.getElementById('btnCopyQR');
+        const btnDownload = document.getElementById('btnDownload');
+        const btnDownloadLabel = btnDownload.querySelector('span');
 
         const scanBadge = document.getElementById('scanBadge');
         const scanStatusText = document.getElementById('scanStatusText');
@@ -563,6 +638,13 @@
             emptyStage.classList.add('hidden');
             revealSmooth(canvasFrame);
             btnHoldCompare.disabled = false;
+            btnCopyQR.disabled = false;
+            btnDownload.disabled = false;
+            if (state.sourceMode === 'doc') {
+                btnDownloadLabel.textContent = state.pdfBytes ? 'Download PDF' : 'Download Foto Dokumen';
+            } else {
+                btnDownloadLabel.textContent = 'Download PNG';
+            }
         }
 
         function showInvalidSource(name, meta) {
@@ -577,6 +659,9 @@
             emptyStageTitle.textContent = 'QR Code tidak terdeteksi';
             emptyStageDesc.textContent = 'Gambar ini bukan QR Code yang valid. Untuk menambah logo, gunakan "Pilih Logo" di Pengaturan.';
             btnHoldCompare.disabled = true;
+            btnCopyQR.disabled = true;
+            btnDownload.disabled = true;
+            btnDownloadLabel.textContent = 'Download PNG';
             gridDimDisplay.textContent = '--×--';
             scanBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800';
             scanBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> TIDAK VALID';
@@ -667,7 +752,81 @@
             processBarcode();
         }
 
+        function setCanvasDocStyling(isDoc) {
+            if (isDoc) {
+                outputCanvas.setAttribute('data-doc', 'true');
+                holdOverlayCanvas.setAttribute('data-doc', 'true');
+                outputCanvas.className = 'max-w-full max-h-[460px] w-auto h-auto block';
+                holdOverlayCanvas.className = 'opacity-0 transition-opacity duration-150 absolute inset-2.5 max-w-full max-h-[460px] w-auto h-auto pointer-events-none';
+            } else {
+                outputCanvas.removeAttribute('data-doc');
+                holdOverlayCanvas.removeAttribute('data-doc');
+                outputCanvas.className = 'w-[280px] sm:w-[320px] max-w-full max-h-[340px] h-auto block';
+                holdOverlayCanvas.className = 'opacity-0 transition-opacity duration-150 absolute inset-2.5 w-[280px] sm:w-[320px] max-w-full max-h-[340px] h-auto pointer-events-none';
+            }
+        }
+
+        function resetSourceUI(skipClear = false) {
+            state.hasSource = false;
+            state.sourceText = '';
+            state.pdfDoc = null;
+            state.pdfBytes = null;
+            state.docQRs = [];
+            if (!skipClear) clearSourceSession();
+            fileInput.value = '';
+            sourceCanvas.width = 0;
+            outputCanvas.width = 0;
+            holdOverlayCanvas.width = 0;
+            dropPreview.classList.add('hidden');
+            docControls.classList.add('hidden');
+            revealSmooth(dropPlaceholder);
+            canvasFrame.classList.add('hidden');
+            emptyStageTitle.textContent = state.sourceMode === 'doc' ? 'Belum ada dokumen' : 'Belum ada QR';
+            emptyStageDesc.textContent = state.sourceMode === 'doc'
+                ? 'Upload file PDF atau foto dokumen untuk mendeteksi & mengganti QR di dalamnya.'
+                : 'Upload gambar QR atau klik Sample QR di kiri.';
+            revealSmooth(emptyStage);
+            btnHoldCompare.disabled = true;
+            btnCopyQR.disabled = true;
+            btnDownload.disabled = true;
+            btnDownloadLabel.textContent = 'Download PNG';
+            gridDimDisplay.textContent = '--×--';
+            scanBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700';
+            scanBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> MENUNGGU';
+            scanStatusText.textContent = state.sourceMode === 'doc' ? 'Menunggu dokumen PDF / foto' : 'Menunggu gambar QR';
+            similarityInfo.textContent = 'Kotak berubah: —';
+            disruptionBar.style.width = '0%';
+            meterDetail.textContent = state.sourceMode === 'doc' ? 'Upload dokumen untuk mencari QR di dalamnya.' : 'Upload gambar QR untuk mulai mengacak.';
+            sourceDecodeTag.textContent = 'QR Asli: —';
+        }
+
+        function switchSourceMode(newMode, skipClear = false) {
+            state.sourceMode = newMode;
+            const isDoc = newMode === 'doc';
+            tabSourceQR.className = !isDoc
+                ? 'py-1.5 rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs text-xs font-medium transition'
+                : 'py-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xs font-medium transition';
+            tabSourceDoc.className = isDoc
+                ? 'py-1.5 rounded-md bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs text-xs font-medium transition'
+                : 'py-1.5 rounded-md text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xs font-medium transition';
+
+            btnPresetQR.classList.toggle('hidden', isDoc);
+            fileInput.accept = isDoc ? '.pdf,application/pdf,image/*' : 'image/*';
+            dropTitle.textContent = isDoc ? 'Pilih, seret, atau Ctrl+V Dokumen' : 'Pilih, seret, atau Ctrl+V gambar QR Code';
+            dropSubtitle.textContent = isDoc ? 'PDF, PNG, JPG — otomatis cari & ganti QR di dokumen' : 'PNG, JPG, WEBP — otomatis deteksi grid';
+            btnDownloadLabel.textContent = 'Download PNG';
+            setCanvasDocStyling(isDoc);
+            resetSourceUI(skipClear);
+        }
+
+        tabSourceQR.addEventListener('click', () => switchSourceMode('qr'));
+        tabSourceDoc.addEventListener('click', () => switchSourceMode('doc'));
+
         function handleImageUpload(file) {
+            if (state.sourceMode === 'doc') {
+                handleDocumentUpload(file);
+                return;
+            }
             if (!file.type.startsWith('image/')) {
                 showToast('Harap pilih file gambar (PNG/JPG/WEBP).');
                 return;
@@ -727,6 +886,7 @@
 
                     showLoadedSource(file.name, `${w}×${h} px`);
                     processBarcode();
+                    saveSourceSession(file);
                     showToast('QR Code berhasil dimuat.');
                 };
                 img.src = event.target.result;
@@ -734,20 +894,299 @@
             reader.readAsDataURL(file);
         }
 
-        function processBarcode() {
-            const w = sourceCanvas.width;
-            const h = sourceCanvas.height;
-            if (!w || !h) return;
+        // Detect QRs inside a document canvas (full-page + zoomed region fallback for small footer/header QRs)
+        function detectQRsInCanvas(srcCanvas) {
+            if (typeof jsQR !== 'function') return [];
+            const w = srcCanvas.width;
+            const h = srcCanvas.height;
+            const found = [];
 
-            outputCanvas.width = w;
-            outputCanvas.height = h;
+            const addIfUnique = (qr) => {
+                const dup = found.some(f => Math.hypot(f.cx - qr.cx, f.cy - qr.cy) < Math.max(f.size, qr.size) * 0.6);
+                if (!dup) found.push(qr);
+            };
 
-            const srcData = sourceCtx.getImageData(0, 0, w, h);
-            const data = srcData.data;
+            const scanRegion = (rx, ry, rw, rh, upscale = 1) => {
+                const temp = document.createElement('canvas');
+                temp.width = Math.max(1, Math.round(rw * upscale));
+                temp.height = Math.max(1, Math.round(rh * upscale));
+                const tCtx = temp.getContext('2d', { willReadFrequently: true });
+                tCtx.imageSmoothingEnabled = upscale === 1;
+                tCtx.drawImage(srcCanvas, rx, ry, rw, rh, 0, 0, temp.width, temp.height);
+
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    const imgData = tCtx.getImageData(0, 0, temp.width, temp.height);
+                    const res = jsQR(imgData.data, temp.width, temp.height, { inversionAttempts: 'attemptBoth' });
+                    if (!res || !res.location) break;
+
+                    const loc = res.location;
+                    const tl = loc.topLeftCorner;
+                    const tr = loc.topRightCorner;
+                    const br = loc.bottomRightCorner;
+                    const bl = loc.bottomLeftCorner;
+
+                    const topW = Math.hypot(tr.x - tl.x, tr.y - tl.y) / upscale;
+                    const leftH = Math.hypot(bl.x - tl.x, bl.y - tl.y) / upscale;
+                    const size = Math.max(topW, leftH);
+                    // True geometric center is midpoint of topRight and bottomLeft (bottomRight in jsQR is alignment pattern)
+                    const cx = rx + ((tr.x + bl.x) / 2) / upscale;
+                    const cy = ry + ((tr.y + bl.y) / 2) / upscale;
+                    const angle = Math.atan2(tr.y - tl.y, tr.x - tl.x);
+
+                    addIfUnique({
+                        cx, cy, size, angle,
+                        version: res.version || null,
+                        data: res.data || ''
+                    });
+
+                    const minX = Math.max(0, Math.min(tl.x, tr.x, br.x, bl.x) - 6);
+                    const minY = Math.max(0, Math.min(tl.y, tr.y, br.y, bl.y) - 6);
+                    const maxX = Math.min(temp.width, Math.max(tl.x, tr.x, br.x, bl.x) + 6);
+                    const maxY = Math.min(temp.height, Math.max(tl.y, tr.y, br.y, bl.y) + 6);
+                    tCtx.fillStyle = '#FFFFFF';
+                    tCtx.fillRect(minX, minY, maxX - minX, maxY - minY);
+                }
+            };
+
+            // 1. Full-page scan
+            scanRegion(0, 0, w, h, 1);
+
+            // 2. If nothing found yet, scan zoomed regions (catches small footer/header/corner QRs like e-sign PDFs)
+            if (found.length === 0) {
+                const regions = [
+                    [0, Math.floor(h * 0.68), Math.ceil(w * 0.55), Math.ceil(h * 0.32)],
+                    [Math.floor(w * 0.45), Math.floor(h * 0.68), Math.ceil(w * 0.55), Math.ceil(h * 0.32)],
+                    [0, 0, Math.ceil(w * 0.55), Math.ceil(h * 0.35)],
+                    [Math.floor(w * 0.45), 0, Math.ceil(w * 0.55), Math.ceil(h * 0.35)],
+                    [Math.floor(w * 0.2), Math.floor(h * 0.25), Math.ceil(w * 0.6), Math.ceil(h * 0.5)]
+                ];
+                for (const [rx, ry, rw, rh] of regions) {
+                    scanRegion(rx, ry, rw, rh, 2);
+                }
+            }
+            return found;
+        }
+
+        function renderDocQRChips() {
+            const count = state.docQRs.length;
+            docQRBadge.textContent = count > 0 ? `${count} QR ditemukan di halaman ini` : 'Tidak ada QR di halaman ini';
+            docQRChips.innerHTML = '';
+            if (count === 0) return;
+
+            const makeChip = (label, idx) => {
+                const active = state.selectedQRIdx === idx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = label;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-medium transition'
+                    : 'px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium transition';
+                btn.addEventListener('click', () => {
+                    state.selectedQRIdx = idx;
+                    renderDocQRChips();
+                    processBarcode();
+                });
+                return btn;
+            };
+
+            if (count > 1) {
+                docQRChips.appendChild(makeChip('Semua QR', -1));
+            } else {
+                state.selectedQRIdx = 0;
+            }
+            state.docQRs.forEach((_, i) => {
+                docQRChips.appendChild(makeChip(`QR #${i + 1}`, i));
+            });
+        }
+
+        async function loadPDFPage(pageNum) {
+            if (!state.pdfDoc) return;
+            state.pdfPage = pageNum;
+            pdfPageLabel.textContent = `${pageNum} / ${state.pdfTotalPages}`;
+            const page = await state.pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: 3.0 });
+
+            sourceCanvas.width = Math.round(viewport.width);
+            sourceCanvas.height = Math.round(viewport.height);
+            holdOverlayCanvas.width = sourceCanvas.width;
+            holdOverlayCanvas.height = sourceCanvas.height;
+
+            sourceCtx.fillStyle = '#FFFFFF';
+            sourceCtx.fillRect(0, 0, sourceCanvas.width, sourceCanvas.height);
+            await page.render({ canvasContext: sourceCtx, viewport }).promise;
+            holdOverlayCtx.drawImage(sourceCanvas, 0, 0);
+
+            state.docQRs = detectQRsInCanvas(sourceCanvas);
+            state.selectedQRIdx = -1;
+            renderDocQRChips();
+            revealSmooth(docControls);
+            showLoadedSource(state.docFileName, `PDF • ${state.pdfTotalPages} Hal`);
+            processBarcode();
+        }
+
+        async function handleDocumentUpload(file, initialPage = 1, skipSave = false) {
+            const isPDF = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            const isImg = file.type.startsWith('image/');
+            if (!isPDF && !isImg) {
+                showToast('Harap pilih file PDF atau gambar dokumen.');
+                return;
+            }
+            state.docFileName = file.name;
+
+            if (isPDF) {
+                if (typeof pdfjsLib === 'undefined') {
+                    showToast('Library PDF belum termuat (cek koneksi).');
+                    return;
+                }
+                if (!skipSave) showToast('Membaca dokumen PDF...');
+                const buf = await file.arrayBuffer();
+                state.pdfBytes = buf;
+                state.pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+                state.pdfTotalPages = state.pdfDoc.numPages;
+                pdfPageNav.classList.toggle('hidden', state.pdfTotalPages <= 1);
+                btnDownloadLabel.textContent = 'Download PDF';
+                const targetPage = Math.min(Math.max(1, initialPage), state.pdfTotalPages);
+                await loadPDFPage(targetPage);
+                if (!skipSave) {
+                    saveSourceSession(file);
+                    showToast(state.docQRs.length > 0 ? `Ditemukan ${state.docQRs.length} QR di halaman ${targetPage}` : `Tidak ada QR di halaman ${targetPage}`);
+                }
+            } else {
+                state.pdfDoc = null;
+                state.pdfBytes = null;
+                pdfPageNav.classList.add('hidden');
+                btnDownloadLabel.textContent = 'Download Foto Dokumen';
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 1400;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const s = maxDim / Math.max(w, h);
+                            w = Math.round(w * s);
+                            h = Math.round(h * s);
+                        }
+                        sourceCanvas.width = w;
+                        sourceCanvas.height = h;
+                        holdOverlayCanvas.width = w;
+                        holdOverlayCanvas.height = h;
+                        sourceCtx.fillStyle = '#FFFFFF';
+                        sourceCtx.fillRect(0, 0, w, h);
+                        sourceCtx.imageSmoothingEnabled = true;
+                        sourceCtx.imageSmoothingQuality = 'high';
+                        sourceCtx.drawImage(img, 0, 0, w, h);
+                        holdOverlayCtx.drawImage(sourceCanvas, 0, 0);
+
+                        state.docQRs = detectQRsInCanvas(sourceCanvas);
+                        state.selectedQRIdx = -1;
+                        renderDocQRChips();
+                        revealSmooth(docControls);
+                        showLoadedSource(file.name, `${w}×${h} px`);
+                        processBarcode();
+                        if (!skipSave) {
+                            saveSourceSession(file);
+                            showToast(state.docQRs.length > 0 ? `Ditemukan ${state.docQRs.length} QR di dokumen` : 'QR tidak terdeteksi di gambar ini');
+                        }
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Manual QR Area Selection (drag rectangle on document preview)
+        let isSelectingManual = false;
+        let manualStart = null;
+        const btnManualQR = document.getElementById('btnManualQR');
+        const manualSelectBox = document.getElementById('manualSelectBox');
+
+        btnManualQR.addEventListener('click', () => {
+            if (!state.hasSource || state.sourceMode !== 'doc') return;
+            isSelectingManual = !isSelectingManual;
+            btnManualQR.classList.toggle('bg-zinc-900', isSelectingManual);
+            btnManualQR.classList.toggle('text-white', isSelectingManual);
+            btnManualQR.classList.toggle('dark:bg-zinc-100', isSelectingManual);
+            btnManualQR.classList.toggle('dark:text-zinc-900', isSelectingManual);
+            outputCanvas.style.cursor = isSelectingManual ? 'crosshair' : '';
+            if (isSelectingManual) showToast('Seret kotak di atas area QR pada dokumen');
+        });
+
+        outputCanvas.addEventListener('mousedown', (e) => {
+            if (!isSelectingManual) return;
+            const rect = outputCanvas.getBoundingClientRect();
+            manualStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            manualSelectBox.style.left = `${manualStart.x + 10}px`;
+            manualSelectBox.style.top = `${manualStart.y + 10}px`;
+            manualSelectBox.style.width = '0px';
+            manualSelectBox.style.height = '0px';
+            manualSelectBox.classList.remove('hidden');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isSelectingManual || !manualStart) return;
+            const rect = outputCanvas.getBoundingClientRect();
+            const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+            const x = Math.min(manualStart.x, curX);
+            const y = Math.min(manualStart.y, curY);
+            const w = Math.abs(curX - manualStart.x);
+            const h = Math.abs(curY - manualStart.y);
+            manualSelectBox.style.left = `${x + 10}px`;
+            manualSelectBox.style.top = `${y + 10}px`;
+            manualSelectBox.style.width = `${w}px`;
+            manualSelectBox.style.height = `${h}px`;
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isSelectingManual || !manualStart) return;
+            const rect = outputCanvas.getBoundingClientRect();
+            const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+            const boxW = Math.abs(curX - manualStart.x);
+            const boxH = Math.abs(curY - manualStart.y);
+            manualSelectBox.classList.add('hidden');
+            isSelectingManual = false;
+            outputCanvas.style.cursor = '';
+            btnManualQR.classList.remove('bg-zinc-900', 'text-white', 'dark:bg-zinc-100', 'dark:text-zinc-900');
+
+            if (boxW < 10 || boxH < 10) {
+                manualStart = null;
+                return;
+            }
+
+            const scaleX = sourceCanvas.width / rect.width;
+            const scaleY = sourceCanvas.height / rect.height;
+            const cx = ((manualStart.x + curX) / 2) * scaleX;
+            const cy = ((manualStart.y + curY) / 2) * scaleY;
+            const size = Math.max(boxW * scaleX, boxH * scaleY);
+            manualStart = null;
+
+            state.docQRs.push({ cx, cy, size, angle: 0, version: null, data: 'manual' });
+            state.selectedQRIdx = state.docQRs.length - 1;
+            renderDocQRChips();
+            processBarcode();
+            showToast('Area QR manual ditandai & diganti!');
+        });
+
+        document.getElementById('btnPrevPage').addEventListener('click', () => {
+            if (state.pdfDoc && state.pdfPage > 1) loadPDFPage(state.pdfPage - 1);
+        });
+        document.getElementById('btnNextPage').addEventListener('click', () => {
+            if (state.pdfDoc && state.pdfPage < state.pdfTotalPages) loadPDFPage(state.pdfPage + 1);
+        });
+
+        // Core QR Mutator: takes a single QR canvas and returns { canvas, cols, rows, changedPct, scanResult }
+        function mutateQRCanvas(inCanvas, forcedDim = null) {
+            const w = inCanvas.width;
+            const h = inCanvas.height;
+            const inCtx = inCanvas.getContext('2d', { willReadFrequently: true });
+            const imgData = inCtx.getImageData(0, 0, w, h);
+            const data = imgData.data;
             const rng = createRNG(state.seed);
             const intensity = state.intensity / 100;
 
-            // 1. Bounding box of dark modules
             let minX = w, minY = h, maxX = 0, maxY = 0;
             for (let y = 0; y < h; y++) {
                 for (let x = 0; x < w; x++) {
@@ -761,20 +1200,16 @@
                     }
                 }
             }
-
             if (maxX <= minX || maxY <= minY) {
                 minX = 0; minY = 0; maxX = w - 1; maxY = h - 1;
             }
-
             const activeW = maxX - minX + 1;
             const activeH = maxY - minY + 1;
 
-            // 2. Build binary matrix snapped to QR version dimensions
-            const cols = snapQRDimension(Math.round(activeW / state.gridSize));
-            const rows = snapQRDimension(Math.round(activeH / state.gridSize));
+            const cols = forcedDim || snapQRDimension(Math.round(activeW / state.gridSize));
+            const rows = forcedDim || snapQRDimension(Math.round(activeH / state.gridSize));
             const cellW = activeW / cols;
             const cellH = activeH / rows;
-            gridDimDisplay.textContent = `${cols}×${rows}`;
 
             const matrix = [];
             for (let r = 0; r < rows; r++) {
@@ -789,59 +1224,34 @@
                 matrix.push(rowArr);
             }
 
-            const isFinderCore = (r, c) => {
-                return (r < 7 && c < 7) || (r < 7 && c >= cols - 7) || (r >= rows - 7 && c < 7);
-            };
-
+            const isFinderCore = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= cols - 7) || (r >= rows - 7 && c < 7);
             const isSeparatorZone = (r, c) => {
                 const sepTL = (r === 7 && c <= 7) || (c === 7 && r <= 7);
                 const sepTR = (r === 7 && c >= cols - 8) || (c === cols - 8 && r <= 7);
                 const sepBL = (r === rows - 8 && c <= 7) || (c === 7 && r >= rows - 8);
                 return sepTL || sepTR || sepBL;
             };
-
-            const isTimingZone = (r, c) => {
-                const horiz = r === 6 && c >= 8 && c <= cols - 9;
-                const vert = c === 6 && r >= 8 && r <= rows - 9;
-                return horiz || vert;
-            };
-
+            const isTimingZone = (r, c) => (r === 6 && c >= 8 && c <= cols - 9) || (c === 6 && r >= 8 && r <= rows - 9);
             const hasAlign = rows >= 25 && cols >= 25;
             const alignCenterR = rows - 7;
             const alignCenterC = cols - 7;
-            const isAlignmentZone = (r, c) => {
-                if (!hasAlign) return false;
-                return Math.abs(r - alignCenterR) <= 2 && Math.abs(c - alignCenterC) <= 2;
-            };
-
+            const isAlignmentZone = (r, c) => hasAlign && Math.abs(r - alignCenterR) <= 2 && Math.abs(c - alignCenterC) <= 2;
             const isProtected = (r, c) => isFinderCore(r, c) || isSeparatorZone(r, c) || isTimingZone(r, c) || isAlignmentZone(r, c);
 
-            // 3. Mutate matrix
             const newMatrix = matrix.map(row => [...row]);
-
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
-                    if (isSeparatorZone(r, c)) {
-                        newMatrix[r][c] = 0;
-                        continue;
-                    }
-                    if (isTimingZone(r, c)) {
-                        newMatrix[r][c] = ((r + c) % 2 === 0) ? 1 : 0;
-                        continue;
-                    }
+                    if (isSeparatorZone(r, c)) { newMatrix[r][c] = 0; continue; }
+                    if (isTimingZone(r, c)) { newMatrix[r][c] = ((r + c) % 2 === 0) ? 1 : 0; continue; }
                     if (isAlignmentZone(r, c)) {
                         const dr = Math.abs(r - alignCenterR);
                         const dc = Math.abs(c - alignCenterC);
                         newMatrix[r][c] = (dr === 2 || dc === 2 || (dr === 0 && dc === 0)) ? 1 : 0;
                         continue;
                     }
-
                     const locked = isProtected(r, c);
-
                     if (state.mode === 'mutate') {
-                        if (!locked && rng() < intensity) {
-                            newMatrix[r][c] = rng() > 0.48 ? 1 : 0;
-                        }
+                        if (!locked && rng() < intensity) newMatrix[r][c] = rng() > 0.48 ? 1 : 0;
                     } else if (state.mode === 'mirror') {
                         if (!locked) {
                             const mirrorC = cols - 1 - c;
@@ -853,14 +1263,11 @@
                             }
                         }
                     } else if (state.mode === 'bitflip') {
-                        if (!locked && rng() < (intensity * 0.55)) {
-                            newMatrix[r][c] = 1 - matrix[r][c];
-                        }
+                        if (!locked && rng() < (intensity * 0.55)) newMatrix[r][c] = 1 - matrix[r][c];
                     }
                 }
             }
 
-            // Anti-clump pass for 'mutate' mode (break up 3x3+ solid blocks like ISO QR masking)
             if (state.mode === 'mutate') {
                 for (let r = 1; r < rows - 1; r++) {
                     for (let c = 1; c < cols - 1; c++) {
@@ -869,10 +1276,7 @@
                         let allSame = true;
                         for (let dr = -1; dr <= 1 && allSame; dr++) {
                             for (let dc = -1; dc <= 1; dc++) {
-                                if (newMatrix[r + dr][c + dc] !== val) {
-                                    allSame = false;
-                                    break;
-                                }
+                                if (newMatrix[r + dr][c + dc] !== val) { allSame = false; break; }
                             }
                         }
                         if (allSame) newMatrix[r][c] = 1 - val;
@@ -880,12 +1284,8 @@
                 }
             }
 
-            // Standard QR Dark Module at (rows - 8, 8)
-            if (rows > 8 && cols > 8) {
-                newMatrix[rows - 8][8] = 1;
-            }
+            if (rows > 8 && cols > 8) newMatrix[rows - 8][8] = 1;
 
-            // Enforce crisp 7x7 finder patterns
             const stampFinder = (startR, startC) => {
                 for (let dr = 0; dr < 7; dr++) {
                     for (let dc = 0; dc < 7; dc++) {
@@ -899,37 +1299,34 @@
             stampFinder(0, cols - 7);
             stampFinder(rows - 7, 0);
 
-            // Compute actual percentage of changed modules
             let changedCount = 0;
-            const totalModules = rows * cols;
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
                     if (newMatrix[r][c] !== matrix[r][c]) changedCount++;
                 }
             }
-            const actualChangedPct = Math.round((changedCount / totalModules) * 100);
+            const changedPct = Math.round((changedCount / (rows * cols)) * 100);
 
-            // 4. Render crisp HD grid modules (independent of small upload resolution)
             const outModSize = Math.max(14, Math.floor(460 / Math.max(cols, rows)));
             const outQuiet = outModSize * 2;
             const outW = cols * outModSize + outQuiet * 2;
             const outH = rows * outModSize + outQuiet * 2;
-            outputCanvas.width = outW;
-            outputCanvas.height = outH;
 
-            outputCtx.fillStyle = '#FFFFFF';
-            outputCtx.fillRect(0, 0, outW, outH);
-            outputCtx.fillStyle = '#09090B';
-
+            const resCanvas = document.createElement('canvas');
+            resCanvas.width = outW;
+            resCanvas.height = outH;
+            const rCtx = resCanvas.getContext('2d', { willReadFrequently: true });
+            rCtx.fillStyle = '#FFFFFF';
+            rCtx.fillRect(0, 0, outW, outH);
+            rCtx.fillStyle = '#09090B';
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
                     if (newMatrix[r][c] === 1) {
-                        outputCtx.fillRect(outQuiet + c * outModSize, outQuiet + r * outModSize, outModSize, outModSize);
+                        rCtx.fillRect(outQuiet + c * outModSize, outQuiet + r * outModSize, outModSize, outModSize);
                     }
                 }
             }
 
-            // Draw custom center logo in crisp HD
             const activeLogo = (state.logoTransparent && state.logoCanvas) ? state.logoCanvas : state.logoImage;
             if (activeLogo) {
                 const qrAreaW = cols * outModSize;
@@ -942,28 +1339,105 @@
 
                 if (state.logoBg) {
                     const pad = Math.max(6, Math.round(outModSize * 0.5));
-                    const bgX = drawX - pad;
-                    const bgY = drawY - pad;
-                    const bgW = drawW + pad * 2;
-                    const bgH = drawH + pad * 2;
                     const radius = Math.min(12, Math.round(pad * 1.4));
-                    outputCtx.fillStyle = '#FFFFFF';
-                    outputCtx.beginPath();
-                    if (typeof outputCtx.roundRect === 'function') {
-                        outputCtx.roundRect(bgX, bgY, bgW, bgH, radius);
+                    rCtx.fillStyle = '#FFFFFF';
+                    rCtx.beginPath();
+                    if (typeof rCtx.roundRect === 'function') {
+                        rCtx.roundRect(drawX - pad, drawY - pad, drawW + pad * 2, drawH + pad * 2, radius);
                     } else {
-                        outputCtx.rect(bgX, bgY, bgW, bgH);
+                        rCtx.rect(drawX - pad, drawY - pad, drawW + pad * 2, drawH + pad * 2);
                     }
-                    outputCtx.fill();
+                    rCtx.fill();
                 }
-
-                outputCtx.imageSmoothingEnabled = true;
-                outputCtx.imageSmoothingQuality = 'high';
-                outputCtx.drawImage(activeLogo, drawX, drawY, drawW, drawH);
+                rCtx.imageSmoothingEnabled = true;
+                rCtx.imageSmoothingQuality = 'high';
+                rCtx.drawImage(activeLogo, drawX, drawY, drawW, drawH);
             }
 
-            const scanResult = tryDecodeCanvas(outputCtx, outW, outH);
-            updateVerificationUI(actualChangedPct, scanResult);
+            const scanResult = tryDecodeCanvas(rCtx, outW, outH);
+            return { canvas: resCanvas, cols, rows, changedPct, scanResult };
+        }
+
+        function cropQRFromCanvas(srcCanvas, qr) {
+            const cropSize = Math.ceil(qr.size * 1.06);
+            const c = document.createElement('canvas');
+            c.width = cropSize;
+            c.height = cropSize;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, cropSize, cropSize);
+            ctx.save();
+            ctx.translate(cropSize / 2, cropSize / 2);
+            ctx.rotate(-qr.angle);
+            ctx.drawImage(srcCanvas, -qr.cx, -qr.cy);
+            ctx.restore();
+            return c;
+        }
+
+        function processBarcode() {
+            const w = sourceCanvas.width;
+            const h = sourceCanvas.height;
+            if (!w || !h) return;
+
+            if (state.sourceMode === 'doc') {
+                outputCanvas.width = w;
+                outputCanvas.height = h;
+                outputCtx.drawImage(sourceCanvas, 0, 0);
+
+                if (state.docQRs.length === 0) {
+                    gridDimDisplay.textContent = '0 QR';
+                    scanBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800';
+                    scanBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> TIDAK ADA QR';
+                    scanStatusText.textContent = 'Tidak ada QR Code terdeteksi di halaman ini';
+                    similarityInfo.textContent = 'Kotak berubah: —';
+                    disruptionBar.style.width = '0%';
+                    sourceDecodeTag.textContent = 'Dokumen: 0 QR';
+                    return;
+                }
+
+                const targets = state.selectedQRIdx === -1
+                    ? state.docQRs
+                    : [state.docQRs[state.selectedQRIdx]].filter(Boolean);
+
+                let totalChanged = 0;
+                let anyReadable = false;
+                let lastDims = '';
+
+                for (const qr of targets) {
+                    const crop = cropQRFromCanvas(sourceCanvas, qr);
+                    const forcedDim = qr.version ? (21 + 4 * (qr.version - 1)) : null;
+                    const res = mutateQRCanvas(crop, forcedDim);
+                    totalChanged += res.changedPct;
+                    if (res.scanResult.data) anyReadable = true;
+                    lastDims = `${res.cols}×${res.rows}`;
+
+                    // Draw mutated QR back in place with matching quiet zone scale & rotation
+                    const modCount = res.cols;
+                    const drawTotalSize = qr.size * ((modCount + 4) / modCount);
+                    outputCtx.save();
+                    outputCtx.translate(qr.cx, qr.cy);
+                    outputCtx.rotate(qr.angle);
+                    outputCtx.fillStyle = '#FFFFFF';
+                    outputCtx.fillRect(-drawTotalSize / 2, -drawTotalSize / 2, drawTotalSize, drawTotalSize);
+                    outputCtx.imageSmoothingEnabled = false;
+                    outputCtx.drawImage(res.canvas, -drawTotalSize / 2, -drawTotalSize / 2, drawTotalSize, drawTotalSize);
+                    outputCtx.restore();
+                }
+
+                const avgChanged = Math.round(totalChanged / targets.length);
+                gridDimDisplay.textContent = `${targets.length} QR (${lastDims})`;
+                sourceDecodeTag.textContent = `QR Asli: ${state.docQRs.length} Terdeteksi`;
+                updateVerificationUI(avgChanged, { available: true, data: anyReadable ? 'readable' : null });
+                return;
+            }
+
+            // Standard single-QR mode
+            const res = mutateQRCanvas(sourceCanvas);
+            gridDimDisplay.textContent = `${res.cols}×${res.rows}`;
+            outputCanvas.width = res.canvas.width;
+            outputCanvas.height = res.canvas.height;
+            outputCtx.drawImage(res.canvas, 0, 0);
+            updateVerificationUI(res.changedPct, res.scanResult);
         }
 
         function updateVerificationUI(actualChangedPct, scanResult) {
@@ -1079,30 +1553,8 @@
 
         document.getElementById('btnRemoveSource').addEventListener('click', (e) => {
             e.stopPropagation();
-            state.hasSource = false;
-            state.sourceText = '';
-            fileInput.value = '';
-            sourceCanvas.width = 0;
-            outputCanvas.width = 0;
-            holdOverlayCanvas.width = 0;
-
-            dropPreview.classList.add('hidden');
-            revealSmooth(dropPlaceholder);
-            canvasFrame.classList.add('hidden');
-            emptyStageTitle.textContent = 'Belum ada QR';
-            emptyStageDesc.textContent = 'Upload gambar QR atau klik Sample QR di kiri.';
-            revealSmooth(emptyStage);
-
-            btnHoldCompare.disabled = true;
-            gridDimDisplay.textContent = '--×--';
-            scanBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700';
-            scanBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> MENUNGGU';
-            scanStatusText.textContent = 'Menunggu gambar QR';
-            similarityInfo.textContent = 'Kotak berubah: —';
-            disruptionBar.style.width = '0%';
-            meterDetail.textContent = 'Upload gambar QR untuk mulai mengacak.';
-            sourceDecodeTag.textContent = 'QR Asli: —';
-            showToast('Gambar QR dihapus');
+            resetSourceUI();
+            showToast(state.sourceMode === 'doc' ? 'Dokumen dihapus' : 'Gambar QR dihapus');
         });
 
         const btnHoldCompare = document.getElementById('btnHoldCompare');
@@ -1147,22 +1599,212 @@
             }, 'image/png');
         });
 
-        document.getElementById('btnDownload').addEventListener('click', () => {
+        document.getElementById('btnDownload').addEventListener('click', async () => {
             if (!state.hasSource) {
                 showToast('Upload atau pilih gambar QR terlebih dahulu.');
                 return;
             }
+
+            if (state.sourceMode === 'doc' && state.pdfBytes && typeof PDFLib !== 'undefined') {
+                try {
+                    showToast('Menyusun file PDF...');
+                    const loadedPdf = await PDFLib.PDFDocument.load(state.pdfBytes, { ignoreEncryption: true });
+                    const cleanPdf = await PDFLib.PDFDocument.create();
+
+                    async function appendRenderedPage(pNum, scale, onlyIfHasQR = false) {
+                        const pdfJsPage = await state.pdfDoc.getPage(pNum);
+                        const baseVp = pdfJsPage.getViewport({ scale: 1.0 });
+                        const renderVp = pdfJsPage.getViewport({ scale });
+                        const tmpCanvas = document.createElement('canvas');
+                        tmpCanvas.width = Math.round(renderVp.width);
+                        tmpCanvas.height = Math.round(renderVp.height);
+                        const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
+                        tmpCtx.fillStyle = '#FFFFFF';
+                        tmpCtx.fillRect(0, 0, tmpCanvas.width, tmpCanvas.height);
+                        await pdfJsPage.render({ canvasContext: tmpCtx, viewport: renderVp }).promise;
+
+                        let qrs = [];
+                        if (pNum === state.pdfPage && state.docQRs.length > 0) {
+                            const ratio = scale / 3.0;
+                            qrs = state.docQRs.map(q => ({
+                                ...q,
+                                cx: q.cx * ratio,
+                                cy: q.cy * ratio,
+                                size: q.size * ratio
+                            }));
+                        } else {
+                            qrs = detectQRsInCanvas(tmpCanvas);
+                        }
+
+                        const targets = (pNum === state.pdfPage && state.selectedQRIdx !== -1)
+                            ? [qrs[state.selectedQRIdx]].filter(Boolean)
+                            : qrs;
+
+                        if (onlyIfHasQR && targets.length === 0) return false;
+
+                        for (const qr of targets) {
+                            const crop = cropQRFromCanvas(tmpCanvas, qr);
+                            const forcedDim = qr.version ? (21 + 4 * (qr.version - 1)) : null;
+                            const res = mutateQRCanvas(crop, forcedDim);
+                            const drawTotalSize = qr.size * ((res.cols + 4) / res.cols);
+                            tmpCtx.save();
+                            tmpCtx.translate(qr.cx, qr.cy);
+                            tmpCtx.rotate(qr.angle);
+                            tmpCtx.fillStyle = '#FFFFFF';
+                            tmpCtx.fillRect(-drawTotalSize / 2, -drawTotalSize / 2, drawTotalSize, drawTotalSize);
+                            tmpCtx.imageSmoothingEnabled = false;
+                            tmpCtx.drawImage(res.canvas, -drawTotalSize / 2, -drawTotalSize / 2, drawTotalSize, drawTotalSize);
+                            tmpCtx.restore();
+                        }
+
+                        // Rebuild QR-containing pages from the composited canvas so PDF Widget/Signature
+                        // annotations (/Annots) cannot render on top of and hide the mutated QR.
+                        const pagePngBytes = await fetch(tmpCanvas.toDataURL('image/png')).then(r => r.arrayBuffer());
+                        const pageImg = await cleanPdf.embedPng(pagePngBytes);
+                        const newPage = cleanPdf.addPage([baseVp.width, baseVp.height]);
+                        newPage.drawImage(pageImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+                        return true;
+                    }
+
+                    for (let pNum = 1; pNum <= state.pdfTotalPages; pNum++) {
+                        if (loadedPdf.isEncrypted) {
+                            await appendRenderedPage(pNum, 2.5, false);
+                        } else {
+                            const handled = await appendRenderedPage(pNum, 3.0, true);
+                            if (!handled) {
+                                try {
+                                    const [copied] = await cleanPdf.copyPages(loadedPdf, [pNum - 1]);
+                                    cleanPdf.addPage(copied);
+                                } catch (_) {
+                                    await appendRenderedPage(pNum, 2.5, false);
+                                }
+                            }
+                        }
+                    }
+
+                    const outBytes = await cleanPdf.save();
+                    const blob = new Blob([outBytes], { type: 'application/pdf' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    const baseName = (state.docFileName || 'dokumen').replace(/\.pdf$/i, '');
+                    link.download = `${baseName}-qr-mutated.pdf`;
+                    link.href = url;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    showToast('PDF berhasil diekspor');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal mengekspor PDF.');
+                }
+                return;
+            }
+
             const link = document.createElement('a');
-            link.download = `qr-mutated-${state.mode}-${state.seed}.png`;
+            const prefix = state.sourceMode === 'doc' ? 'dokumen-qr-mutated' : `qr-mutated-${state.mode}-${state.seed}`;
+            link.download = `${prefix}.png`;
             link.href = outputCanvas.toDataURL('image/png');
             link.click();
             showToast('PNG berhasil diekspor');
+        });
+
+        document.addEventListener('paste', (e) => {
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                        e.preventDefault();
+                        const pastedFile = new File([file], file.name || 'clipboard-qr.png', { type: file.type });
+                        handleImageUpload(pastedFile);
+                        return;
+                    }
+                }
+            }
         });
 
         document.getElementById('btnThemeToggle').addEventListener('click', () => {
             state.isDark = !state.isDark;
             document.documentElement.classList.toggle('dark', state.isDark);
             document.getElementById('themeLabel').textContent = state.isDark ? 'Light' : 'Dark';
+        });
+
+        // Dynamic Changelog & Notification Bell Popover
+        // Tambah item baru ke `items` & naikkan `version` setiap ada fitur baru agar titik merah muncul lagi untuk semua pengguna.
+        const CHANGELOG = {
+            version: 'v2.1',
+            items: [
+                {
+                    dot: 'bg-emerald-500',
+                    title: 'Edit QR di Dalam Dokumen (PDF & Foto)',
+                    desc: 'Upload PDF atau foto dokumen — QR otomatis terdeteksi dan diganti langsung di tempat.'
+                },
+                {
+                    dot: 'bg-blue-500',
+                    title: 'Paste QR Langsung (Ctrl+V)',
+                    desc: 'Screenshot atau copy gambar QR, lalu Ctrl+V langsung di halaman ini.'
+                },
+                {
+                    dot: 'bg-zinc-400',
+                    title: 'Logo Tengah & Logo Bawaan',
+                    desc: 'Pakai logo bawaan 1 klik, auto hapus background, & tersimpan saat refresh.'
+                },
+                {
+                    dot: 'bg-zinc-400',
+                    title: 'Copy QR ke Clipboard',
+                    desc: 'Salin hasil QR langsung tanpa harus download file PNG dulu.'
+                }
+            ]
+        };
+
+        const notifWrap = document.getElementById('notifWrap');
+        const btnNotif = document.getElementById('btnNotif');
+        const notifDot = document.getElementById('notifDot');
+        const notifPopover = document.getElementById('notifPopover');
+        const btnCloseNotif = document.getElementById('btnCloseNotif');
+        const notifBadge = document.getElementById('notifBadge');
+        const notifList = document.getElementById('notifList');
+        const NOTIF_KEY = `qrMutatorNotifSeen_${CHANGELOG.version}`;
+
+        notifBadge.textContent = CHANGELOG.version;
+        notifList.innerHTML = CHANGELOG.items.map(item => `
+            <li class="flex items-start gap-2.5">
+                <span class="w-1.5 h-1.5 rounded-full ${item.dot} mt-1.5 shrink-0"></span>
+                <div>
+                    <p class="text-xs font-medium text-zinc-800 dark:text-zinc-200">${item.title}</p>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${item.desc}</p>
+                </div>
+            </li>
+        `).join('');
+
+        try {
+            if (localStorage.getItem(NOTIF_KEY) === '1') {
+                notifDot.classList.add('hidden');
+            }
+        } catch (_) {}
+
+        const toggleNotif = (open) => {
+            const isClosed = notifPopover.classList.contains('pointer-events-none');
+            const shouldOpen = open !== undefined ? open : isClosed;
+            notifPopover.classList.toggle('opacity-0', !shouldOpen);
+            notifPopover.classList.toggle('scale-95', !shouldOpen);
+            notifPopover.classList.toggle('pointer-events-none', !shouldOpen);
+            if (shouldOpen) {
+                notifDot.classList.add('hidden');
+                try { localStorage.setItem(NOTIF_KEY, '1'); } catch (_) {}
+            }
+        };
+
+        btnNotif.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNotif();
+        });
+        btnCloseNotif.addEventListener('click', () => toggleNotif(false));
+        document.addEventListener('click', (e) => {
+            if (!notifWrap.contains(e.target)) toggleNotif(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') toggleNotif(false);
         });
 
         // Custom Center Logo Controls
@@ -1406,6 +2048,67 @@
                 const img = new Image();
                 img.onload = () => applyLoadedLogo(img, saved.name || 'logo.png');
                 img.src = saved.dataUrl;
+            } catch (_) {}
+        })();
+
+        // IndexedDB Session Persistence (keeps uploaded PDF/Document & QR across page refreshes)
+        const DB_NAME = 'qrMutatorDB';
+        const DB_STORE = 'session';
+
+        function openSessionDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('No IDB'));
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(DB_STORE)) {
+                        req.result.createObjectStore(DB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveSourceSession(file) {
+            try {
+                const db = await openSessionDB();
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).put({
+                    sourceMode: state.sourceMode,
+                    fileName: file.name,
+                    fileType: file.type,
+                    blob: file,
+                    pdfPage: state.pdfPage
+                }, 'activeSource');
+            } catch (_) {}
+        }
+
+        async function clearSourceSession() {
+            try {
+                const db = await openSessionDB();
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).delete('activeSource');
+            } catch (_) {}
+        }
+
+        (async function restoreSourceSession() {
+            try {
+                const db = await openSessionDB();
+                const record = await new Promise((resolve) => {
+                    const tx = db.transaction(DB_STORE, 'readonly');
+                    const req = tx.objectStore(DB_STORE).get('activeSource');
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+                if (!record || !record.blob) return;
+
+                const restoredFile = new File([record.blob], record.fileName || 'restored', { type: record.fileType || '' });
+                if (record.sourceMode === 'doc') {
+                    switchSourceMode('doc', true);
+                    await handleDocumentUpload(restoredFile, record.pdfPage || 1, true);
+                } else {
+                    handleImageUpload(restoredFile);
+                }
             } catch (_) {}
         })();
     </script>
