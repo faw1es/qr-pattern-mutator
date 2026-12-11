@@ -154,8 +154,30 @@
 </head>
 <body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans min-h-screen flex flex-col antialiased transition-colors duration-300 selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-900">
 
+    <!-- Light Mode Background Video (Seamless Dual-Layer Loop) -->
+    <div id="lightBgVideoWrap" class="fixed inset-0 z-0 pointer-events-none overflow-hidden block dark:hidden opacity-55">
+        <video class="bg-vid-a absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-700 ease-linear" autoplay loop muted playsinline preload="auto">
+            <source src="./bg-light.mp4" type="video/mp4">
+        </video>
+        <video class="bg-vid-b absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700 ease-linear" muted playsinline preload="auto">
+            <source src="./bg-light.mp4" type="video/mp4">
+        </video>
+        <div class="absolute inset-0 bg-zinc-50/40 backdrop-blur-[1px]"></div>
+    </div>
+
+    <!-- Dark Mode Background Video (Seamless Dual-Layer Loop) -->
+    <div id="darkBgVideoWrap" class="fixed inset-0 z-0 pointer-events-none overflow-hidden hidden dark:block opacity-55">
+        <video class="bg-vid-a absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-700 ease-linear" loop muted playsinline preload="auto">
+            <source src="./bg-dark.mp4" type="video/mp4">
+        </video>
+        <video class="bg-vid-b absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700 ease-linear" muted playsinline preload="auto">
+            <source src="./bg-dark.mp4" type="video/mp4">
+        </video>
+        <div class="absolute inset-0 bg-zinc-950/50 backdrop-blur-[1px]"></div>
+    </div>
+
     <!-- Top Floating Pill Navbar -->
-    <header class="sticky top-0 z-30 pt-3.5 pb-2 px-4 sm:px-6 pointer-events-none bg-gradient-to-b from-zinc-50 via-zinc-50/85 to-transparent dark:from-zinc-950 dark:via-zinc-950/85 anim-enter">
+    <header class="sticky top-0 z-30 pt-3.5 pb-2 px-4 sm:px-6 pointer-events-none bg-gradient-to-b from-zinc-50/75 via-zinc-50/35 to-transparent dark:from-zinc-950/75 dark:via-zinc-950/35 anim-enter">
         <div class="max-w-5xl mx-auto pointer-events-auto rounded-full border border-zinc-200/90 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md shadow-sm px-3 sm:px-4 h-14 flex items-center justify-between">
             <div class="flex items-center gap-2.5 pl-1">
                 <div class="w-8 h-8 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center shadow-xs">
@@ -249,7 +271,7 @@
     </div>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- Left Rail: Controls -->
         <aside class="lg:col-span-5 space-y-4">
@@ -544,7 +566,7 @@
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 mt-auto">
+    <footer class="relative z-10 border-t border-zinc-200/80 dark:border-zinc-800 bg-white/75 dark:bg-zinc-900/60 backdrop-blur-sm mt-auto">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span class="font-medium text-zinc-700 dark:text-zinc-300">QR Pattern Mutator</span>
             <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 text-center sm:text-right">DESIGNED AND BUILT BY ORANG GANTENG</span>
@@ -2108,10 +2130,86 @@
             }
         });
 
+        function createSeamlessBgLoop(wrapId) {
+            const wrap = document.getElementById(wrapId);
+            if (!wrap) return null;
+            const vids = [wrap.querySelector('.bg-vid-a'), wrap.querySelector('.bg-vid-b')];
+            let activeIdx = 0;
+            let enabled = false;
+            let handingOff = false;
+            let rafId = null;
+
+            const FADE_LEAD_SEC = 0.85;
+
+            function tick() {
+                if (!enabled) return;
+                rafId = requestAnimationFrame(tick);
+                const cur = vids[activeIdx];
+                const nextIdx = 1 - activeIdx;
+                const next = vids[nextIdx];
+
+                if (!handingOff && cur.duration && isFinite(cur.duration) && cur.duration > 2) {
+                    if (cur.currentTime >= cur.duration - FADE_LEAD_SEC) {
+                        handingOff = true;
+                        next.currentTime = 0;
+                        next.play().catch(() => {});
+                        next.style.zIndex = '2';
+                        cur.style.zIndex = '1';
+                        next.classList.remove('opacity-0');
+                        next.classList.add('opacity-100');
+
+                        setTimeout(() => {
+                            cur.pause();
+                            cur.currentTime = 0;
+                            cur.classList.remove('opacity-100');
+                            cur.classList.add('opacity-0');
+                            activeIdx = nextIdx;
+                            handingOff = false;
+                        }, 720);
+                    }
+                }
+            }
+
+            return {
+                start() {
+                    if (enabled) return;
+                    enabled = true;
+                    const cur = vids[activeIdx];
+                    cur.style.zIndex = '2';
+                    vids[1 - activeIdx].style.zIndex = '1';
+                    cur.play().catch(() => {});
+                    rafId = requestAnimationFrame(tick);
+                },
+                stop() {
+                    enabled = false;
+                    if (rafId) {
+                        cancelAnimationFrame(rafId);
+                        rafId = null;
+                    }
+                    vids.forEach(v => v.pause());
+                }
+            };
+        }
+
+        const lightBgLoop = createSeamlessBgLoop('lightBgVideoWrap');
+        const darkBgLoop = createSeamlessBgLoop('darkBgVideoWrap');
+        if (state.isDark) {
+            if (darkBgLoop) darkBgLoop.start();
+        } else {
+            if (lightBgLoop) lightBgLoop.start();
+        }
+
         document.getElementById('btnThemeToggle').addEventListener('click', () => {
             state.isDark = !state.isDark;
             document.documentElement.classList.toggle('dark', state.isDark);
             document.getElementById('themeLabel').textContent = state.isDark ? 'Light' : 'Dark';
+            if (state.isDark) {
+                if (lightBgLoop) lightBgLoop.stop();
+                if (darkBgLoop) darkBgLoop.start();
+            } else {
+                if (darkBgLoop) darkBgLoop.stop();
+                if (lightBgLoop) lightBgLoop.start();
+            }
         });
 
         // Dynamic Changelog & Notification Bell Popover
@@ -2497,9 +2595,9 @@
             } catch (_) {}
         })();
 
-        // Orca-inspired 15-second Idle Screen
+        // Orca-inspired 30-second Idle Screen
         (function initIdleScreen() {
-            const IDLE_TIMEOUT_MS = 15000;
+            const IDLE_TIMEOUT_MS = 30000;
             const overlay = document.getElementById('idleOverlay');
             const canvas = document.getElementById('idleMatrixCanvas');
             const ctx = canvas.getContext('2d');
