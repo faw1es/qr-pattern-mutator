@@ -27,6 +27,11 @@
                 }
             }
         }
+        try {
+            if (localStorage.getItem('qrMutatorTheme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (_) {}
     </script>
     <style>
         /* Clean Studio Range Slider */
@@ -696,7 +701,7 @@
             gridSize: 14,
             seed: 4821,
             hasSource: false,
-            isDark: false,
+            isDark: document.documentElement.classList.contains('dark'),
             sourceText: '',
             logoImage: null,
             logoCanvas: null,
@@ -2193,6 +2198,7 @@
 
         const lightBgLoop = createSeamlessBgLoop('lightBgVideoWrap');
         const darkBgLoop = createSeamlessBgLoop('darkBgVideoWrap');
+        document.getElementById('themeLabel').textContent = state.isDark ? 'Light' : 'Dark';
         if (state.isDark) {
             if (darkBgLoop) darkBgLoop.start();
         } else {
@@ -2203,6 +2209,9 @@
             state.isDark = !state.isDark;
             document.documentElement.classList.toggle('dark', state.isDark);
             document.getElementById('themeLabel').textContent = state.isDark ? 'Light' : 'Dark';
+            try {
+                localStorage.setItem('qrMutatorTheme', state.isDark ? 'dark' : 'light');
+            } catch (_) {}
             if (state.isDark) {
                 if (lightBgLoop) lightBgLoop.stop();
                 if (darkBgLoop) darkBgLoop.start();
