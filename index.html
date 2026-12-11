@@ -83,6 +83,7 @@
 
         html {
             scroll-behavior: smooth;
+            scrollbar-gutter: stable;
         }
 
         @keyframes fadeSlideUp {
@@ -128,6 +129,20 @@
             animation: idleHintPulse 3.4s ease-in-out infinite;
         }
 
+        .accordion-body {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+        }
+        .accordion-body.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+
         .anim-enter {
             animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
@@ -160,6 +175,13 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btnGuide" type="button" title="Panduan cara penggunaan" class="h-9 px-3 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 014.9.7c0 1.6-2.4 2.1-2.4 3.5m0 3.3h.01"/>
+                    </svg>
+                    <span class="hidden sm:inline">Panduan</span>
+                </button>
+
                 <!-- Notification Bell Popup -->
                 <div id="notifWrap" class="relative">
                     <button id="btnNotif" type="button" title="Pembaruan fitur terbaru" class="relative w-9 h-9 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center transition active:scale-95">
@@ -233,7 +255,7 @@
         <aside class="lg:col-span-5 space-y-4">
 
             <!-- Source Panel -->
-            <section class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 transition-colors duration-300 anim-enter anim-delay-1 space-y-3">
+            <section id="tourStepSource" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 transition-colors duration-300 anim-enter anim-delay-1 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Sumber Gambar</h2>
                     <button id="btnPresetQR" class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Sample QR</button>
@@ -307,7 +329,7 @@
             </section>
 
             <!-- Mutation Mode -->
-            <section class="relative z-20 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3 transition-colors duration-300 anim-enter anim-delay-2">
+            <section id="tourStepMode" class="relative z-20 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3 transition-colors duration-300 anim-enter anim-delay-2">
                 <div class="flex items-center justify-between">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Mode Acak</h2>
                     <button id="btnRandomize" class="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 transition active:scale-95">
@@ -363,75 +385,88 @@
                 </div>
             </section>
 
-            <!-- Calibration & Options -->
-            <section class="relative z-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-4 transition-colors duration-300 anim-enter anim-delay-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pengaturan</h2>
-
-                <div>
-                    <div class="flex justify-between text-xs mb-1">
-                        <span class="text-zinc-600 dark:text-zinc-300">Tingkat Acakan</span>
-                        <span id="intensityVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">75%</span>
+            <!-- Calibration & Options (Collapsible Dropdown) -->
+            <section id="tourStepSettings" class="relative z-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 transition-colors duration-300 anim-enter anim-delay-3">
+                <button id="btnSettingsToggle" type="button" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left group">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-800 dark:group-hover:text-zinc-200 transition-colors">Pengaturan</h2>
+                        <span id="settingsSummary" class="text-[11px] font-mono text-zinc-400 dark:text-zinc-500">75%</span>
                     </div>
-                    <input type="range" id="intensitySlider" min="10" max="100" value="75" class="w-full">
-                </div>
+                    <svg id="settingsChevron" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
 
-                <div>
-                    <div class="flex justify-between text-xs mb-1">
-                        <span class="text-zinc-600 dark:text-zinc-300">Ukuran Kotak QR</span>
-                        <span id="gridVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">Auto (14 px)</span>
-                    </div>
-                    <input type="range" id="gridSlider" min="2" max="40" step="0.5" value="14" class="w-full">
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Sesuaikan kalau kotak QR terlihat bergeser.</p>
-                </div>
-
-                <!-- Custom Center Logo -->
-                <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-xs font-medium text-zinc-800 dark:text-zinc-200">Logo Tengah</div>
-                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Tambahkan logo di tengah hasil QR</div>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <input type="file" id="logoInput" accept="image/*" class="hidden">
-                            <button id="btnDefaultLogo" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Logo Bawaan</button>
-                            <button id="btnUploadLogo" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Pilih Logo</button>
-                            <button id="btnRemoveLogo" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">Hapus</button>
-                        </div>
-                    </div>
-
-                    <div id="logoControls" class="hidden space-y-2.5">
-                        <div class="flex items-center gap-2.5 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
-                            <img id="logoThumb" alt="Logo Preview" class="w-8 h-8 rounded object-contain bg-white border border-zinc-200 dark:border-zinc-700 p-0.5 shrink-0">
-                            <span id="logoFileName" class="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 truncate">logo.png</span>
-                        </div>
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-zinc-600 dark:text-zinc-300">Ukuran Logo</span>
-                                <span id="logoSizeVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">22%</span>
+                <div id="settingsAccordion" class="accordion-body">
+                    <div class="accordion-inner">
+                        <div class="pt-4 space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-zinc-600 dark:text-zinc-300">Tingkat Acakan</span>
+                                    <span id="intensityVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">75%</span>
+                                </div>
+                                <input type="range" id="intensitySlider" min="10" max="100" value="75" class="w-full">
                             </div>
-                            <input type="range" id="logoSizeSlider" min="12" max="34" value="22" class="w-full">
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-zinc-600 dark:text-zinc-300">Ukuran Kotak QR</span>
+                                    <span id="gridVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">Auto (14 px)</span>
+                                </div>
+                                <input type="range" id="gridSlider" min="2" max="40" step="0.5" value="14" class="w-full">
+                                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Sesuaikan kalau kotak QR terlihat bergeser.</p>
+                            </div>
+
+                            <!-- Custom Center Logo -->
+                            <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-xs font-medium text-zinc-800 dark:text-zinc-200">Logo Tengah</div>
+                                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Tambahkan logo di tengah hasil QR</div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="file" id="logoInput" accept="image/*" class="hidden">
+                                        <button id="btnDefaultLogo" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Logo Bawaan</button>
+                                        <button id="btnUploadLogo" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition">Pilih Logo</button>
+                                        <button id="btnRemoveLogo" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">Hapus</button>
+                                    </div>
+                                </div>
+
+                                <div id="logoControls" class="hidden space-y-2.5">
+                                    <div class="flex items-center gap-2.5 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800">
+                                        <img id="logoThumb" alt="Logo Preview" class="w-8 h-8 rounded object-contain bg-white border border-zinc-200 dark:border-zinc-700 p-0.5 shrink-0">
+                                        <span id="logoFileName" class="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 truncate">logo.png</span>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-1">
+                                            <span class="text-zinc-600 dark:text-zinc-300">Ukuran Logo</span>
+                                            <span id="logoSizeVal" class="font-mono font-medium text-zinc-900 dark:text-zinc-100">22%</span>
+                                        </div>
+                                        <input type="range" id="logoSizeSlider" min="12" max="34" value="22" class="w-full">
+                                    </div>
+                                    <label class="flex items-center justify-between cursor-pointer">
+                                        <span class="text-xs text-zinc-600 dark:text-zinc-300">Auto Hapus Background Logo</span>
+                                        <input type="checkbox" id="chkLogoTransparent" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
+                                    </label>
+                                    <label class="flex items-center justify-between cursor-pointer">
+                                        <span class="text-xs text-zinc-600 dark:text-zinc-300">Bingkai Putih di Belakang Logo</span>
+                                        <input type="checkbox" id="chkLogoBg" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
+                                    </label>
+                                    <label class="flex items-center justify-between cursor-pointer">
+                                        <span class="text-xs text-zinc-600 dark:text-zinc-300">Pertahankan Logo Saat Refresh</span>
+                                        <input type="checkbox" id="chkPersistLogo" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
+                                    </label>
+                                </div>
+                            </div>
                         </div>
-                        <label class="flex items-center justify-between cursor-pointer">
-                            <span class="text-xs text-zinc-600 dark:text-zinc-300">Auto Hapus Background Logo</span>
-                            <input type="checkbox" id="chkLogoTransparent" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
-                        </label>
-                        <label class="flex items-center justify-between cursor-pointer">
-                            <span class="text-xs text-zinc-600 dark:text-zinc-300">Bingkai Putih di Belakang Logo</span>
-                            <input type="checkbox" id="chkLogoBg" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
-                        </label>
-                        <label class="flex items-center justify-between cursor-pointer">
-                            <span class="text-xs text-zinc-600 dark:text-zinc-300">Pertahankan Logo Saat Refresh</span>
-                            <input type="checkbox" id="chkPersistLogo" checked class="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
-                        </label>
                     </div>
                 </div>
-
             </section>
         </aside>
 
         <!-- Right Stage: Preview & Real Verification -->
         <section class="lg:col-span-7 space-y-4 anim-enter anim-delay-2">
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-col transition-colors duration-300">
+            <div id="tourStepStage" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-col transition-colors duration-300">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-zinc-200 dark:border-zinc-800">
                     <div class="flex items-center gap-2.5">
                         <span id="scanBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700">
@@ -442,7 +477,7 @@
                         <span id="gridDimDisplay" class="text-[11px] font-mono text-zinc-400 dark:text-zinc-500">--×--</span>
                     </div>
 
-                    <div class="flex items-center gap-1.5">
+                    <div id="tourStepExport" class="flex items-center gap-1.5">
                         <button id="btnHoldCompare" disabled class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-900 active:text-white dark:active:bg-zinc-100 dark:active:text-zinc-900 disabled:opacity-40 disabled:pointer-events-none text-[11px] font-medium text-zinc-700 dark:text-zinc-200 transition select-none flex items-center gap-1.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -515,6 +550,93 @@
             <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 text-center sm:text-right">DESIGNED AND BUILT BY ORANG GANTENG</span>
         </div>
     </footer>
+
+    <!-- Welcome Guide Modal -->
+    <div id="guideModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/35 dark:bg-black/60 backdrop-blur-[2px] px-4 opacity-0 transition-opacity duration-200">
+        <div id="guideCard" class="w-full max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-5 space-y-4 transform scale-95 transition-all duration-200">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-[10px] font-mono font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-300">Panduan Singkat</span>
+                    <h2 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1.5">Cara Pakai QR Pattern Mutator</h2>
+                </div>
+                <button id="btnCloseGuide" type="button" aria-label="Tutup panduan" class="w-7 h-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-2.5">
+                <div class="flex items-start gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800">
+                    <span class="w-6 h-6 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">01</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Upload QR atau Dokumen</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">Pilih tab <strong>QR Saja</strong> atau <strong>Dokumen (PDF / Foto)</strong>, lalu seret file atau langsung <code class="font-mono">Ctrl+V</code>.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800">
+                    <span class="w-6 h-6 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">02</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Atur Pola &amp; Logo Tengah</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">Pilih mode acakan, geser persentase acakan, dan pasang logo tengah (background otomatis dibersihkan).</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800">
+                    <span class="w-6 h-6 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">03</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Cek Hasil &amp; Bandingkan</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">Pastikan status berubah dan tahan tombol <strong>Lihat Asli</strong> untuk membandingkan langsung.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800">
+                    <span class="w-6 h-6 rounded-md bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">04</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Download atau Copy</p>
+                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">Simpan hasil dalam format <strong>PNG</strong>, <strong>PDF</strong>, atau <strong>Foto Dokumen</strong> sesuai file yang di-upload.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-100 dark:border-zinc-800">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap">
+                    <input type="checkbox" id="chkHideGuide" checked class="w-3.5 h-3.5 accent-zinc-900 dark:accent-zinc-100 rounded cursor-pointer">
+                    <span class="text-[11px] text-zinc-500 dark:text-zinc-400">Jangan tampilkan otomatis lagi</span>
+                </label>
+                <div class="flex items-center justify-end gap-2 shrink-0">
+                    <button id="btnSkipGuide" type="button" class="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0 transition">Langsung Pakai</button>
+                    <button id="btnStartTour" type="button" class="h-8 px-3.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition active:scale-95">
+                        <span>Mulai Tur</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Spotlight Tour Layer -->
+    <div id="tourLayer" class="fixed inset-0 z-[65] hidden opacity-0 transition-opacity duration-200">
+        <div id="tourSpotlight" class="fixed rounded-2xl pointer-events-none transition-all duration-300 ease-out" style="box-shadow: 0 0 0 9999px rgba(9, 9, 11, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.72);"></div>
+        <div id="tourPopover" class="fixed w-[calc(100vw-2rem)] max-w-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-2xl p-4 space-y-3 transition-all duration-200 ease-out">
+            <div class="flex items-center justify-between gap-2">
+                <span id="tourStepCounter" class="text-[10px] font-mono font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">LANGKAH 1 / 5</span>
+                <button id="btnTourClose" type="button" class="text-[11px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 whitespace-nowrap transition">Keluar</button>
+            </div>
+            <div>
+                <h3 id="tourTitle" class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Sumber Gambar</h3>
+                <p id="tourDesc" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <div id="tourDots" class="flex items-center gap-1.5 shrink-0"></div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btnTourPrev" type="button" class="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0 transition">Kembali</button>
+                    <button id="btnTourTrySample" type="button" class="hidden h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0 transition">Coba Sample</button>
+                    <button id="btnTourNext" type="button" class="h-7 px-3 rounded-md bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-[11px] font-medium whitespace-nowrap shrink-0 transition">Lanjut</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Orca-style 15s Idle Screen Overlay -->
     <div id="idleOverlay" class="fixed inset-0 z-[70] hidden items-center justify-center idle-dot-bg text-zinc-100 select-none opacity-0 transition-opacity duration-500 overflow-hidden">
@@ -2483,7 +2605,12 @@
             function isBusyExportOrUpload() {
                 const dlModal = document.getElementById('downloadModal');
                 const dropUp = document.getElementById('dropUploading');
-                return (dlModal && !dlModal.classList.contains('hidden')) || (dropUp && !dropUp.classList.contains('hidden'));
+                const guideModal = document.getElementById('guideModal');
+                const tourLayer = document.getElementById('tourLayer');
+                return (dlModal && !dlModal.classList.contains('hidden')) ||
+                    (dropUp && !dropUp.classList.contains('hidden')) ||
+                    (guideModal && !guideModal.classList.contains('hidden')) ||
+                    (tourLayer && !tourLayer.classList.contains('hidden'));
             }
 
             function enterIdle() {
@@ -2555,6 +2682,268 @@
 
             resetIdleTimer();
         })();
+
+        // Interactive Welcome Guide & Spotlight Tour
+        (function initInteractiveGuide() {
+            const GUIDE_STORAGE_KEY = 'qrMutatorGuideSeen';
+            const btnGuide = document.getElementById('btnGuide');
+            const guideModal = document.getElementById('guideModal');
+            const guideCard = document.getElementById('guideCard');
+            const btnCloseGuide = document.getElementById('btnCloseGuide');
+            const btnSkipGuide = document.getElementById('btnSkipGuide');
+            const btnStartTour = document.getElementById('btnStartTour');
+            const chkHideGuide = document.getElementById('chkHideGuide');
+
+            const tourLayer = document.getElementById('tourLayer');
+            const tourSpotlight = document.getElementById('tourSpotlight');
+            const tourPopover = document.getElementById('tourPopover');
+            const tourStepCounter = document.getElementById('tourStepCounter');
+            const tourTitle = document.getElementById('tourTitle');
+            const tourDesc = document.getElementById('tourDesc');
+            const tourDots = document.getElementById('tourDots');
+            const btnTourClose = document.getElementById('btnTourClose');
+            const btnTourPrev = document.getElementById('btnTourPrev');
+            const btnTourNext = document.getElementById('btnTourNext');
+            const btnTourTrySample = document.getElementById('btnTourTrySample');
+
+            const TOUR_STEPS = [
+                {
+                    target: '#tourStepSource',
+                    title: '1. Upload QR atau Dokumen',
+                    desc: 'Pilih "QR Saja" untuk gambar QR satuan, atau "Dokumen (PDF / Foto)" untuk mengganti QR di dalam surat/PDF tanpa memotong halamannya. Bisa seret file atau langsung Ctrl+V.'
+                },
+                {
+                    target: '#tourStepMode',
+                    title: '2. Pilih Mode Acak',
+                    desc: 'Pilih cara pengacakan pola QR: Acak Isi, Mirror, atau Ubah Sebagian. Klik "Acak Ulang" kapan saja untuk mendapat variasi pola baru.'
+                },
+                {
+                    target: '#tourStepSettings',
+                    title: '3. Pengaturan & Logo Tengah',
+                    desc: 'Atur Tingkat Acakan dan Ukuran Kotak QR bila perlu. Di sini juga bisa pasang Logo Tengah (pakai Logo Bawaan atau upload sendiri) lengkap dengan auto-hapus background dan opsi simpan saat refresh.'
+                },
+                {
+                    target: '#tourStepStage',
+                    title: '4. Preview & Cek Status Scan',
+                    desc: 'Hasil perubahan QR langsung tampil di kanvas ini. Indikator di atas memastikan pola tetap rapi tapi sudah gagal di-scan sebagai QR asli.'
+                },
+                {
+                    target: '#tourStepExport',
+                    title: '5. Bandingkan & Download',
+                    desc: 'Tahan tombol "Lihat Asli" untuk membandingkan, lalu klik Download (otomatis PNG, PDF, atau Foto Dokumen sesuai yang di-upload).'
+                }
+            ];
+
+            let currentStep = 0;
+            let tourActive = false;
+
+            function persistGuidePreference() {
+                try {
+                    if (chkHideGuide.checked) {
+                        localStorage.setItem(GUIDE_STORAGE_KEY, '1');
+                    } else {
+                        localStorage.removeItem(GUIDE_STORAGE_KEY);
+                    }
+                } catch (_) {}
+            }
+
+            function openGuideModal() {
+                try {
+                    chkHideGuide.checked = true;
+                } catch (_) {}
+                guideModal.classList.remove('hidden');
+                guideModal.classList.add('flex');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        guideModal.classList.remove('opacity-0');
+                        guideCard.classList.remove('scale-95');
+                    });
+                });
+            }
+
+            function closeGuideModal(savePref = true) {
+                if (savePref) persistGuidePreference();
+                guideModal.classList.add('opacity-0');
+                guideCard.classList.add('scale-95');
+                setTimeout(() => {
+                    guideModal.classList.add('hidden');
+                    guideModal.classList.remove('flex');
+                }, 200);
+            }
+
+            function positionTourStep() {
+                if (!tourActive) return;
+                const step = TOUR_STEPS[currentStep];
+                const el = document.querySelector(step.target);
+                if (!el) return;
+
+                const rect = el.getBoundingClientRect();
+                const pad = 8;
+                const spLeft = Math.max(8, rect.left - pad);
+                const spTop = Math.max(8, rect.top - pad);
+                const spWidth = Math.min(window.innerWidth - spLeft - 8, rect.width + pad * 2);
+                const spHeight = Math.min(window.innerHeight - spTop - 8, rect.height + pad * 2);
+
+                tourSpotlight.style.left = `${spLeft}px`;
+                tourSpotlight.style.top = `${spTop}px`;
+                tourSpotlight.style.width = `${spWidth}px`;
+                tourSpotlight.style.height = `${spHeight}px`;
+
+                // Position popover smartly without overflowing viewport
+                const popW = Math.min(384, window.innerWidth - 32);
+                const popH = tourPopover.offsetHeight || 180;
+                const gap = 14;
+
+                let popLeft = spLeft;
+                let popTop = spTop + spHeight + gap;
+
+                if (popTop + popH > window.innerHeight - 16) {
+                    if (spTop - popH - gap > 16) {
+                        popTop = spTop - popH - gap;
+                    } else if (spLeft + spWidth + popW + gap < window.innerWidth - 16) {
+                        popLeft = spLeft + spWidth + gap;
+                        popTop = Math.max(16, Math.min(window.innerHeight - popH - 16, spTop));
+                    } else if (spLeft - popW - gap > 16) {
+                        popLeft = spLeft - popW - gap;
+                        popTop = Math.max(16, Math.min(window.innerHeight - popH - 16, spTop));
+                    } else {
+                        popTop = Math.max(16, window.innerHeight - popH - 16);
+                    }
+                }
+
+                popLeft = Math.max(16, Math.min(window.innerWidth - popW - 16, popLeft));
+                tourPopover.style.left = `${popLeft}px`;
+                tourPopover.style.top = `${popTop}px`;
+            }
+
+            function renderTourStep() {
+                const step = TOUR_STEPS[currentStep];
+                const el = document.querySelector(step.target);
+                if (step.target === '#tourStepSettings' && typeof setSettingsOpen === 'function') {
+                    setSettingsOpen(true);
+                }
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+
+                tourStepCounter.textContent = `LANGKAH ${currentStep + 1} / ${TOUR_STEPS.length}`;
+                tourTitle.textContent = step.title;
+                tourDesc.textContent = step.desc;
+
+                tourDots.innerHTML = '';
+                TOUR_STEPS.forEach((_, idx) => {
+                    const dot = document.createElement('span');
+                    dot.className = idx === currentStep
+                        ? 'w-4 h-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100 transition-all'
+                        : 'w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 transition-all';
+                    tourDots.appendChild(dot);
+                });
+
+                btnTourPrev.classList.toggle('hidden', currentStep === 0);
+                const isLast = currentStep === TOUR_STEPS.length - 1;
+                btnTourNext.textContent = isLast ? 'Selesai' : 'Lanjut';
+                btnTourTrySample.classList.toggle('hidden', !(isLast && !state.hasSource));
+
+                setTimeout(positionTourStep, 220);
+                requestAnimationFrame(positionTourStep);
+            }
+
+            function startTour() {
+                closeGuideModal(true);
+                currentStep = 0;
+                tourActive = true;
+                tourLayer.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        tourLayer.classList.remove('opacity-0');
+                        renderTourStep();
+                    });
+                });
+            }
+
+            function closeTour() {
+                if (!tourActive) return;
+                tourActive = false;
+                tourLayer.classList.add('opacity-0');
+                setTimeout(() => {
+                    tourLayer.classList.add('hidden');
+                }, 200);
+            }
+
+            btnGuide.addEventListener('click', openGuideModal);
+            btnCloseGuide.addEventListener('click', () => closeGuideModal(true));
+            btnSkipGuide.addEventListener('click', () => closeGuideModal(true));
+            btnStartTour.addEventListener('click', startTour);
+            guideModal.addEventListener('click', (e) => {
+                if (e.target === guideModal) closeGuideModal(true);
+            });
+
+            btnTourClose.addEventListener('click', closeTour);
+            btnTourPrev.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    renderTourStep();
+                }
+            });
+            btnTourNext.addEventListener('click', () => {
+                if (currentStep < TOUR_STEPS.length - 1) {
+                    currentStep++;
+                    renderTourStep();
+                } else {
+                    closeTour();
+                }
+            });
+            btnTourTrySample.addEventListener('click', () => {
+                closeTour();
+                if (state.sourceMode !== 'qr') switchSourceMode('qr');
+                loadSampleQR();
+            });
+            tourLayer.addEventListener('click', (e) => {
+                if (e.target === tourLayer) closeTour();
+            });
+
+            window.addEventListener('resize', positionTourStep, { passive: true });
+            window.addEventListener('scroll', positionTourStep, { passive: true });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (tourActive) closeTour();
+                    else if (!guideModal.classList.contains('hidden')) closeGuideModal(true);
+                }
+            });
+
+            // Auto-open on first visit
+            try {
+                if (!localStorage.getItem(GUIDE_STORAGE_KEY)) {
+                    setTimeout(openGuideModal, 450);
+                }
+            } catch (_) {}
+        })();
+
+        // Collapsible Pengaturan Dropdown
+        const btnSettingsToggle = document.getElementById('btnSettingsToggle');
+        const settingsAccordion = document.getElementById('settingsAccordion');
+        const settingsChevron = document.getElementById('settingsChevron');
+        const settingsSummary = document.getElementById('settingsSummary');
+
+        function setSettingsOpen(open) {
+            settingsAccordion.classList.toggle('open', open);
+            settingsChevron.classList.toggle('rotate-180', open);
+            btnSettingsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function updateSettingsSummary() {
+            const parts = [`${state.intensity}%`];
+            if (state.logoImg) parts.push('Logo');
+            settingsSummary.textContent = parts.join(' • ');
+        }
+
+        btnSettingsToggle.addEventListener('click', () => {
+            const isOpen = settingsAccordion.classList.contains('open');
+            setSettingsOpen(!isOpen);
+        });
+
+        intensitySlider.addEventListener('input', updateSettingsSummary);
+        updateSettingsSummary();
     </script>
 </body>
 </html>
